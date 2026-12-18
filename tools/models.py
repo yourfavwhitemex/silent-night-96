@@ -1,12 +1,12 @@
 """SILENT NIGHT '96 - sprite-stack models, sculpted with the sprite-stacking skill's VoxelVolume
 (github.com/danielwh2/sprite-stacking, MIT, Daniel White). Front of every model = +y (down in a slice).
 Exports full, centred volumes (no trimming) so every stack spins about its middle."""
-import os
 import sys, json, math
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import os
 sys.path.insert(0, os.environ.get("SPRITE_STACKING", "../sprite-stacking/skills/sprite-stacking/scripts"))
 from articulate import VoxelVolume, MAT_GLASS, MAT_CHROME  # noqa: E402
 
@@ -853,5 +853,88 @@ streetlamp()
 bush("bush", (50, 110, 62)); bush("bush_snow", (40, 92, 60), cap=SNOW); bush("bush_flower", (60, 120, 70))
 hedge("hedge", (70, 140, 72)); hedge("hedge_snow", (60, 120, 70), cap=SNOW)
 mailbox(); hydrant(); trashbin(); vending()
-(OUT / "models.json").write_text(json.dumps(META, indent=1))
+
+
+# ---------------- more house shapes: hip, two-story, ranch, flat-roof stucco, townhouse, A-frame ----------------
+def house_shape(name, style, wall, trim, roof_edge, roof_top=SNOW, lights=False):
+    tall = style in ("twostory", "townhouse")
+    W, L, H = (40, 32, 30) if style == "ranch" else (32, 32, 40 if tall else 30)
+    v = VoxelVolume(W, L, H)
+    if style == "ranch":   x0, x1, y0, y1 = 3, 36, 9, 24
+    elif style == "townhouse": x0, x1, y0, y1 = 9, 22, 5, 26
+    elif style == "aframe": x0, x1, y0, y1 = 6, 25, 7, 24
+    else: x0, x1, y0, y1 = 5, 26, 6, 25
+    wh = {"twostory": 19, "townhouse": 26, "ranch": 9, "flat": 12, "aframe": 3}.get(style, 11)
+    v.box(x0, x1, y0, y1, 0, wh, wall); v.box(x0, x1, y0, y1, 0, 0, trim)
+    rows = [(5, 8)] if wh < 15 else [(5, 8), (13, 16)] + ([(20, 23)] if wh > 22 else [])
+    if style != "aframe":
+        for (za, zb) in rows:
+            for wx in range(x0 + 3, x1 - 3, 7 if style != "townhouse" else 6):
+                v.box(wx, wx + 2, y1, y1, za, zb, WIN, emissive=True); v.box(wx, wx + 2, y0, y0, za, zb, WIN, emissive=True)
+            for wy in (y0 + 4, y1 - 6):
+                v.box(x0, x0, wy, wy + 2, za, zb, WIN, emissive=True); v.box(x1, x1, wy, wy + 2, za, zb, WIN, emissive=True)
+    dx = (x0 + x1) // 2 - 1 if style != "ranch" else x0 + 7
+    v.box(dx, dx + 2, y1, y1, 0, 6, BROWN_D); v.box(dx - 1, dx + 3, y1 + 1, y1 + 2, 0, 0, SNOW_D)
+    if style == "ranch":   # attached garage with a big door
+        v.box(x1 - 11, x1 - 2, y1, y1, 0, 7, (200, 200, 196)); v.box(x1 - 11, x1 - 2, y1, y1, 7, 7, trim)
+    z0 = wh + 1
+    if style in ("gable", "twostory", "townhouse", "aframe"):
+        steep = 2 if style in ("townhouse", "aframe") else 1
+        k = 0
+        while True:
+            z = z0 + k; ya, yb = y0 - 2 + k // steep * 1 + (k if steep == 1 else 0) * 0, y1 + 2 - k // steep
+            ya = y0 - 2 + k // steep
+            if ya > yb or z >= H - 1: break
+            v.box(x0 - 2, x1 + 2, ya, yb, z, z, roof_top if k > 0 else roof_edge)
+            v.box(x0 - 2, x0 - 2, ya, yb, z, z, roof_edge); v.box(x1 + 2, x1 + 2, ya, yb, z, z, roof_edge)
+            k += 1
+        if style == "aframe":   # big triangular glass front
+            for k2 in range(0, 9): v.box(x0 + 4 + k2 // 2, x1 - 4 - k2 // 2, y1 + 2, y1 + 2, z0 + k2, z0 + k2, WIN, emissive=(k2 % 3 != 0))
+    elif style in ("hip", "ranch"):
+        k = 0
+        while True:
+            z = z0 + (k if style == "hip" else k // 2)
+            xa, xb, ya, yb = x0 - 2 + k, x1 + 2 - k, y0 - 2 + k, y1 + 2 - k
+            if ya > yb or xa > xb or z >= H - 1: break
+            v.box(xa, xb, ya, yb, z, z, roof_top if k > 0 else roof_edge)
+            v.box(xa, xb, ya, ya, z, z, roof_edge); v.box(xa, xb, yb, yb, z, z, roof_edge)
+            k += 1
+    elif style == "flat":   # stucco box, parapet, rooftop AC unit
+        v.box(x0, x1, y0, y1, z0, z0, roof_top); v.box(x0, x1, y0, y0, z0 + 1, z0 + 1, trim); v.box(x0, x1, y1, y1, z0 + 1, z0 + 1, trim)
+        v.box(x0, x0, y0, y1, z0 + 1, z0 + 1, trim); v.box(x1, x1, y0, y1, z0 + 1, z0 + 1, trim)
+        v.box(x0 + 3, x0 + 7, y0 + 3, y0 + 6, z0 + 1, z0 + 3, (190, 194, 200))
+        for xb in range(x0 + 2, x1 - 1, 4): v.box(xb, xb, y1 + 1, y1 + 1, wh - 1, wh - 1, (120, 84, 56))  # vigas
+    # chimney: on the roof, tall enough to clear it
+    cxa, cya = (x1 - 9, y0 + 4) if style != "townhouse" else (x0 + 2, y0 + 3)
+    if style == "aframe": cxa, cya = x0 + 4, y0 + 6
+    ctop = min(H - 2, z0 + (14 if style in ("gable", "twostory") else 12 if style in ("townhouse", "aframe") else 9 if style == "hip" else 6))
+    v.box(cxa, cxa + 3, cya, cya + 3, 1, ctop, BRICK)
+    v.box(cxa - 1, cxa + 4, cya - 1, cya + 4, ctop - 2, ctop - 2, roof_top if roof_top == SNOW else BRICK)
+    v.box(cxa + 1, cxa + 2, cya + 1, cya + 2, ctop - 3, ctop, fill=False)
+    v.box(cxa + 1, cxa + 2, cya + 1, cya + 2, ctop - 6, ctop - 4, (255, 120, 40), emissive=True)
+    if lights:
+        cols = [(255, 60, 60), (60, 255, 110), (80, 140, 255), (255, 210, 60)]
+        for i, x in enumerate(range(x0 - 2, x1 + 3, 2)):
+            for yy in (y0 - 2, y1 + 2): v.set(x, yy, z0, cols[(i + (yy > 20)) % 4], emissive=True)
+    v.box(dx, dx + 1, y1 + 1, y1 + 1, 7, 8, GREEN)
+    export(v, name, {"chim": [cxa + 2 - W / 2, cya + 2 - L / 2], "target": True, "style": style, "big": style in ("twostory", "ranch", "townhouse")})
+
+SHAPES = {  # extra houses per region set, in that region's colours
+    "eu": [("twostory", (226, 214, 180), (150, 130, 90), (70, 74, 96)), ("townhouse", (190, 120, 110), (130, 80, 70), (70, 74, 96)), ("hip", (214, 200, 150), (150, 140, 100), (70, 74, 96))],
+    "as": [("townhouse", (220, 218, 212), (140, 140, 140), (50, 54, 70), (78, 84, 104)), ("flat", (196, 196, 204), (130, 130, 140), (50, 54, 70), (150, 150, 160)), ("twostory", (186, 170, 150), (120, 110, 96), (50, 54, 70), (78, 84, 104))],
+    "au": [("ranch", (226, 214, 196), (170, 150, 130), T_D, T), ("hip", (210, 226, 214), (150, 170, 150), T_D, T), ("flat", (240, 236, 226), (180, 170, 150), T_D, (210, 206, 196))],
+    "sa": [("flat", (240, 196, 80), (170, 130, 50), T_D, (220, 210, 190)), ("townhouse", (220, 110, 120), (150, 70, 80), T_D, T), ("hip", (120, 200, 190), (80, 140, 130), T_D, T)],
+    "na": [("twostory", (170, 130, 104), (110, 80, 60), (128, 36, 40)), ("hip", (150, 170, 190), (100, 115, 130), (60, 60, 80)), ("ranch", (206, 196, 170), (140, 130, 110), (110, 60, 40))],
+    "sb": [("ranch", (232, 210, 178), (170, 146, 120), T_D, T), ("flat", (226, 196, 160), (170, 130, 96), T_D, (214, 200, 176)), ("hip", (220, 226, 214), (160, 166, 150), T_D, T), ("twostory", (240, 222, 200), (176, 156, 130), T_D, T)],
+    "us": [("ranch", (196, 170, 140), (130, 110, 84), SH_D, SH), ("twostory", (200, 210, 220), (130, 140, 150), SH_D, (96, 70, 60)), ("hip", (220, 208, 176), (150, 140, 110), SH_D, SH)],
+}
+for pre, lst in SHAPES.items():
+    lit = pre in ("na", "sb", "us")
+    for i, sp in enumerate(lst):
+        style, wall, trim, edge = sp[:4]; top = sp[4] if len(sp) > 4 else SNOW
+        house_shape(f"{pre}_{'defg'[i]}", style, wall, trim, edge, top, lights=lit)
+house_shape("lap_d", "aframe", (150, 96, 58), (100, 64, 40), (70, 50, 40), lights=True)
+house_shape("lap_e", "hip", (200, 70, 60), (140, 50, 44), (70, 50, 40), lights=True)
+
+(Path("/home/claude/santa/sprites/models.json")).write_text(json.dumps(META, indent=1))
 print(len(META))
