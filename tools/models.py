@@ -936,5 +936,5 @@ for pre, lst in SHAPES.items():
 house_shape("lap_d", "aframe", (150, 96, 58), (100, 64, 40), (70, 50, 40), lights=True)
 house_shape("lap_e", "hip", (200, 70, 60), (140, 50, 44), (70, 50, 40), lights=True)
 
-(Path("/home/claude/santa/sprites/models.json")).write_text(json.dumps(META, indent=1))
+(OUT / "models.json").write_text(json.dumps(META, indent=1))
 print(len(META))
