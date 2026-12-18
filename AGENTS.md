@@ -19,6 +19,7 @@ Credits always read "A MEXGAMING GAME".
 - `models.py` - sculpts every stacked model with the sprite-stacking skill's VoxelVolume. Set `SPRITE_STACKING` to the skill's `scripts/` folder. Writes `sprites/`.
 - `preview.py` - contact sheet of models (`check.png`).
 - `pack_sleigh.py <pack_dir> <sprites_dir> <2|3>` - packs the 8-direction Santa team pack at 2x and 3x detail.
+- `pack_anims.py <pack_dir> <sprites_dir> <2|3>` - packs the flight (8), rear loop-the-loop (12) and side loop (12) animations into `santa_anim*.png/json`.
 - `osm2overpass.py` - turns an .osm/.pbf extract into Overpass JSON for offline tests. `fake_suburb.py` - synthetic subdivision test map.
 
 ## Tests (`tests/`, Playwright)
