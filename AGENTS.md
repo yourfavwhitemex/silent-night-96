@@ -9,16 +9,23 @@ Credits always read "A MEXGAMING GAME".
 
 ## Files
 - `index.html` - the whole game (render, update, HUD, shop, bosses, camera crane, transitions, living buttons).
+- `progression.js` - saved profile, XP/levels, end-of-night results, garage (paint jobs, trails), trophies, daily run.
+- `sw.js` (generated) + `manifest.webmanifest` + `icon-*.png` - installable, offline app.
 - `osm_town.js` - real streets: Overpass download queue, per-town cache, label-raster map builder, coastline sea, landmarks.
 - `sakuga_port.js` - anime VFX + katakana sound words (port of finktheartist/sakuga-vfx, MIT).
 - `pixelfx.js` - esbuild bundle of patch-gg/pixelfx (MIT).
 - `sprites/` - sprite-stack strips (`*.png`, emissive `*_e.png`), `models.json`, Santa team atlases (`santa_team*.png`, `deer_rear*.png`), `sakuga_words.json`.
 - `vfx/` - sprite-stacking VFX strips. `audio/` - only the sound files the game uses (see `audio/NOTICE.txt`).
 
+## Releasing
+After changing models or any loaded asset: `python3 tools/models.py` (if models changed), then `python3 tools/pack_atlas.py sprites`, then `python3 tools/build_sw.py .` so the offline cache picks up the new files. Copy to `play/silent-night-96/` and push both repos.
+
 ## Tools (`tools/`)
 - `models.py` - sculpts every stacked model with the sprite-stacking skill's VoxelVolume. Set `SPRITE_STACKING` to the skill's `scripts/` folder. Writes `sprites/`.
 - `preview.py` - contact sheet of models (`check.png`).
 - `pack_sleigh.py <pack_dir> <sprites_dir> <2|3>` - packs the 8-direction Santa team pack at 2x and 3x detail.
+- `pack_atlas.py <sprites_dir>` - packs every model strip into `atlas_N.png` + `atlas.json` (the game loads these).
+- `build_sw.py <game_dir>` - writes `sw.js` with the file list and a content-hash version.
 - `pack_anims.py <pack_dir> <sprites_dir> <2|3>` - packs the flight (8), rear loop-the-loop (12) and side loop (12) animations into `santa_anim*.png/json`.
 - `osm2overpass.py` - turns an .osm/.pbf extract into Overpass JSON for offline tests. `fake_suburb.py` - synthetic subdivision test map.
 

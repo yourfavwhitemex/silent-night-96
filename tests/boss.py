@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); errs=[]
-        ctx = await b.new_context(viewport={'width':390,'height':844}, device_scale_factor=2, timezone_id='America/Los_Angeles'); pg = await ctx.new_page()
+        ctx = await b.new_context(viewport={'width':390,'height':844}, device_scale_factor=2, timezone_id='America/Los_Angeles'); pg = await ctx.new_page(); await pg.add_init_script("localStorage.setItem('sn96_tut','1')")
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('**/*', lambda r: r.abort() if 'localhost' not in r.request.url else r.continue_())
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3600)
@@ -21,7 +21,7 @@ async def main():
         await pg.screenshot(path='out/bo_3.png'); await pg.wait_for_timeout(1500)
         print('after kill', await pg.evaluate("JSON.stringify({boss:!!__S.boss, cookies:__S.cookies, bosses:__S.stats.bosses})"))
         # clear night -> route -> shop
-        await pg.evaluate("__S.left=0; nightClear()"); await pg.wait_for_timeout(7200)
+        await pg.evaluate("__S.left=0; nightClear()"); await pg.wait_for_timeout(8600)
         print('mode', await pg.evaluate("__S.mode"))
         await pg.keyboard.press('Digit1'); await pg.keyboard.press('Digit4'); await pg.wait_for_timeout(300)
         print('shop', await pg.evaluate("JSON.stringify({U:__S.U, c:__S.cookies, maxhp:__G().P.maxhp})"))
@@ -29,7 +29,7 @@ async def main():
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500)
         print('mode', await pg.evaluate("__S.mode+' night '+__S.night"))
         # jump to last stop and clear -> ending
-        await pg.evaluate("__S.night = TOUR.length; startNight(); __S.mode='play'; __S.left=0; nightClear()"); await pg.wait_for_timeout(4000)
+        await pg.evaluate("__S.night = TOUR.length; startNight(); __S.mode='play'; __S.left=0; nightClear()"); await pg.wait_for_timeout(5400)
         print('mode', await pg.evaluate("__S.mode"))
         await pg.wait_for_timeout(4500); await pg.screenshot(path='out/bo_end.png')
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500)

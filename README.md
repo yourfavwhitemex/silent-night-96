@@ -53,3 +53,9 @@ Tapping CAM doesn't cut between views. The camera flies: out of the cockpit, bac
 
 ## Working on it
 Source of truth for the game; the live copy is served from The Arcade (`yourfavwhitemex/play`). See `AGENTS.md` for the files, tools, tests and rules.
+
+### Version 2: app, tutorial, progression
+- **Install it:** add to the home screen for a full-screen, offline app (manifest + service worker). It respects the notch and home bar, and keeps the screen awake while you fly.
+- **Fast loading:** every model is packed into one atlas, with a real loading bar.
+- **Guided first night:** steer, find a house, drop, climb, flare, loop and switch cameras, one step at a time. Practice missiles can't hurt you, and you can skip.
+- **Progression:** stars and XP after every night. Levels unlock sleigh paint jobs and trails in the GARAGE, plus 12 TROPHIES and a DAILY RUN (one seeded stop with two twists, plus a streak).
