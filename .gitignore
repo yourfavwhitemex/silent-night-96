@@ -1,0 +1,5 @@
+out/
+check.png
+__pycache__/
+*.pyc
+.DS_Store
