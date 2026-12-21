@@ -12,9 +12,9 @@ Credits always read "A MEXGAMING GAME".
 - `progression.js` - saved profile, XP/levels, end-of-night results, garage (paint jobs, trails), trophies, daily run.
 - `sw.js` (generated) + `manifest.webmanifest` + `icon-*.png` - installable, offline app.
 - `osm_town.js` - real streets: Overpass download queue, per-town cache, label-raster map builder, coastline sea, landmarks.
-- `sakuga_port.js` - anime VFX + katakana sound words (port of finktheartist/sakuga-vfx, MIT).
+- `sakuga_port.js` - anime VFX (port of finktheartist/sakuga-vfx, MIT).
 - `pixelfx.js` - esbuild bundle of patch-gg/pixelfx (MIT).
-- `sprites/` - sprite-stack strips (`*.png`, emissive `*_e.png`), `models.json`, Santa team atlases (`santa_team*.png`, `deer_rear*.png`), `sakuga_words.json`.
+- `sprites/` - sprite-stack strips (`*.png`, emissive `*_e.png`), `models.json`, Santa team atlases (`santa_team*.png`, `deer_rear*.png`).
 - `vfx/` - sprite-stacking VFX strips. `audio/` - only the sound files the game uses (see `audio/NOTICE.txt`).
 
 ## Releasing
