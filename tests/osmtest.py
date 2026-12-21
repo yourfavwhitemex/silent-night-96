@@ -10,7 +10,7 @@ async def main():
             await pg.route('**/*', lambda r: r.abort() if 'localhost' not in r.request.url else r.continue_())
             await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3600)
             data = json.load(open(f'tests/data/test_osm_{name}.json'))
-            info = await pg.evaluate("([j,lat,lon,look]) => { PICK.asked=true; PICK.look=look; const r = __osmInject(j, lat, lon); setHomeCoords(lat, lon, 'TEST'); return r; }", [data, lat, lon, look])
+            info = await pg.evaluate("([j,lat,lon,look]) => { const r = __osmInject(j, lat, lon); setHomeCoords(lat, lon, 'TEST'); return r; }", [data, lat, lon, look])
             t0 = await pg.evaluate("performance.now()")
             await pg.evaluate("buildWorld(HOME)"); t1 = await pg.evaluate("performance.now()")
             st = await pg.evaluate("({osm: OSM.on, houses: houses.length, statics: statics.length, cars: cars.length, roads: OSM_ROADS.length})")

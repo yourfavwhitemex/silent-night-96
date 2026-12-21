@@ -2,9 +2,10 @@
 
 A MexGaming game.
 
-Start in your own town (the game asks for your location, or you tap your town from a list), then fly
-Santa's sleigh around the world, dropping presents down lit chimneys while you dodge missiles, flak,
-tanks, jets and war airships. Beat the sunrise. On Christmas Eve, Santa's Real Night unlocks.
+The first night is your own town: the game asks for your location and builds it from real street maps. Without
+location, the run starts where Santa would, at the North Pole. Then you fly the sleigh around the world, dropping
+presents down lit chimneys while you dodge missiles, flak, tanks, jets and war airships. Beat the sunrise. On
+Christmas Eve, Santa's Real Night unlocks.
 
 Play: https://play.victorianuestra.com/silent-night-96/
 
@@ -15,7 +16,7 @@ Play: https://play.victorianuestra.com/silent-night-96/
 | Steer | Left / Right or A / D | Drag on the left side |
 | Drop a present | Space | DROP |
 | Flare | F or Shift | FLARE |
-| Boost | Up or W | BOOST |
+| Boost | B or X | BOOST |
 | Cockpit / overhead view | C | CAM |
 | Pause | P or Esc | II (top left) |
 | Mute | M | Speaker (top right) |

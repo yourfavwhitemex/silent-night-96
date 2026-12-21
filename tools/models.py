@@ -936,5 +936,53 @@ for pre, lst in SHAPES.items():
 house_shape("lap_d", "aframe", (150, 96, 58), (100, 64, 40), (70, 50, 40), lights=True)
 house_shape("lap_e", "hip", (200, 70, 60), (140, 50, 44), (70, 50, 40), lights=True)
 
+
+# ---------------- the North Pole: where Santa starts if we don't know where you live ----------------
+def north_pole():  # a candy-striped pole on a snow mound, gold ball on top
+    v = VoxelVolume(24, 24, 46)
+    for z in range(0, 4): v.cyl_z(11.5, 11.5, 10 - z * 1.8, z, z, SNOW)
+    for z in range(3, 38):
+        for x in range(8, 16):
+            for y in range(8, 16):
+                dx, dy = x - 11.5, y - 11.5
+                if dx * dx + dy * dy <= 11.5:
+                    k = int(math.floor((math.atan2(dy, dx) / math.tau * 12 + z))) % 12
+                    v.box(x, x, y, y, z, z, (214, 40, 52) if k < 6 else (244, 246, 252))
+    v.ellipsoid(11.5, 11.5, 40.5, 4.2, 4.2, 4.2, (255, 206, 84))
+    v.ellipsoid(11.5, 11.5, 42.5, 2.0, 2.0, 1.6, (255, 240, 170), emissive=True)
+    export(v, "north_pole")
+
+def workshop():  # Santa's workshop: a long red lodge, snowy roof, clock tower, lights along the eaves
+    v = VoxelVolume(72, 46, 50); R1, R2, T, W_ = (176, 44, 46), (150, 34, 40), (244, 236, 220), (255, 214, 120)
+    x0, x1, y0, y1 = 5, 66, 9, 34
+    v.box(x0, x1, y0, y1, 0, 14, R1)
+    for z in range(2, 14, 3): v.box(x0, x1, y0, y1, z, z, R2)
+    v.box(x0 + 1, x1 - 1, y0 + 1, y1 - 1, 0, 14, R2)
+    for x in (x0, 25, 46, x1): v.box(x, x, y0, y0, 0, 14, T); v.box(x, x, y1, y1, 0, 14, T)
+    for x in (9, 16, 50, 57):                                      # lit windows, both long sides
+        for y in (y0, y1): v.box(x, x + 4, y, y, 5, 10, T); v.box(x + 1, x + 3, y, y, 6, 9, W_, emissive=True)
+    for y in (13, 20, 27):
+        for x in (x0, x1): v.box(x, x, y, y + 3, 5, 10, T); v.box(x, x, y + 1, y + 2, 6, 9, W_, emissive=True)
+    mid = (y0 + y1) / 2
+    for k in range(0, 15):                                         # snowy gable roof, ridge along x
+        a, b = int(y0 - 3 + k), int(y1 + 3 - k)
+        if a > b: break
+        v.box(x0 - 2, x1 + 2, a, b, 15 + k, 15 + k, SNOW); v.box(x0 - 2, x1 + 2, a, a, 15 + k, 15 + k, (206, 218, 238)); v.box(x0 - 2, x1 + 2, b, b, 15 + k, 15 + k, (206, 218, 238))
+    LT = [(255, 80, 80), (90, 230, 120), (255, 210, 80), (110, 180, 255)]
+    for i, x in enumerate(range(x0 - 2, x1 + 3, 3)):               # fairy lights along the eaves
+        for y in (y0 - 3, y1 + 3): v.box(x, x, y, y, 14, 14, LT[i % 4], emissive=True)
+    v.box(27, 44, y1 - 6, y1 + 6, 0, 17, R1); v.box(28, 43, y1 - 5, y1 + 5, 0, 16, R2)   # front hall with the big doors
+    for x in (27, 44): v.box(x, x, y1 + 6, y1 + 6, 0, 17, T)
+    v.box(31, 40, y1 + 6, y1 + 6, 0, 10, T); v.box(32, 39, y1 + 6, y1 + 6, 0, 9, (62, 120, 70)); v.box(35, 36, y1 + 6, y1 + 6, 0, 9, (44, 90, 52)); v.box(33, 34, y1 + 6, y1 + 6, 5, 7, W_, emissive=True); v.box(37, 38, y1 + 6, y1 + 6, 5, 7, W_, emissive=True)
+    v.box(30, 41, 16, 27, 24, 38, R1); v.box(29, 42, 15, 28, 33, 33, T)                    # clock tower
+    for f in ((33, 38, 27, 27), (33, 38, 16, 16), (30, 30, 19, 24), (41, 41, 19, 24)): v.box(*f, 27, 32, (255, 244, 206), emissive=True)
+    v.box(35, 35, 27, 27, 29, 31, (40, 34, 48)); v.box(35, 37, 27, 27, 29, 29, (40, 34, 48))
+    for k in range(0, 8): v.box(28 + k, 43 - k, 14 + k, 29 - k, 38 + k, 38 + k, SNOW)
+    v.box(35, 36, 21, 22, 45, 48, (255, 206, 84), emissive=True)
+    v.box(12, 17, 14, 19, 22, 33, (120, 60, 52)); v.box(11, 18, 13, 20, 33, 34, SNOW)      # chimney stack
+    export(v, "workshop")
+
+north_pole(); workshop()
+
 (OUT / "models.json").write_text(json.dumps(META, indent=1))
 print(len(META))

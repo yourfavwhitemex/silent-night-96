@@ -11,7 +11,7 @@ def moved(j,la,lo,nob=False):
     return j
 async def run(b,name,la,lo,mode):
     ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2); pg=await ctx.new_page(); errs=[]; log=[]
-    await pg.add_init_script("localStorage.setItem('sn96_tut','1');localStorage.setItem('sn96_town',JSON.stringify({look:'DESERT',name:'',asked:true,lat:%f,lon:%f,city:'TESTVILLE'}))"%(la,lo))
+    await pg.add_init_script("localStorage.setItem('sn96_tut','1');localStorage.setItem('sn96_town',JSON.stringify({gps:true,lat:%f,lon:%f,city:'TESTVILLE',t:Date.now()}))"%(la,lo))
     pg.on('pageerror',lambda e:errs.append(str(e)))
     async def h(r):
         u=r.request.url
@@ -39,4 +39,4 @@ async def main():
         b=await p.chromium.launch()
         for m in ['good','remark','open','nobldg','dead']: await run(b,m,34.65,-118.15,m)
         await b.close()
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())
