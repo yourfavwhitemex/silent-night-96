@@ -31,7 +31,7 @@ After changing models or any loaded asset: `python3 tools/models.py` (if models 
 
 ## Tests (`tests/`, Playwright)
 Serve the repo root on :8765 (`python3 -m http.server 8765`), then run from the repo root, e.g. `python3 tests/boss.py`.
-Screenshots go to `out/`. `osmtest.py`/`regtest.py` inject `tests/data/*.json` (Monaco data (c) OpenStreetMap contributors, ODbL).
+Screenshots go to `out/`. `osmnet.py` drives the live download path against a fake Overpass (refusal in a 200 reply, open desert, streets without buildings, dead servers); run it after any change to the loader. `osmtest.py`/`regtest.py` inject `tests/data/*.json` (Monaco data (c) OpenStreetMap contributors, ODbL).
 Check: boss.py (boss, shop, ending), bot.py (autoplay), loop.py (altitude + loops), crane.py (camera move), perf.py (throttled phone).
 
 ## Rules
