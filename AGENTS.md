@@ -31,10 +31,11 @@ After changing models or any loaded asset: `python3 tools/models.py` (if models 
 
 ## Tests (`tests/`, Playwright)
 Serve the repo root on :8765 (`python3 -m http.server 8765`), then run from the repo root, e.g. `python3 tests/boss.py`.
-Screenshots go to `out/`. `osmnet.py` drives the live download path against a fake Overpass (refusal in a 200 reply, open desert, streets without buildings, dead servers); run it after any change to the loader. `start.py` checks where a run starts (location allowed, refused, slow, remembered). `osmtest.py`/`regtest.py` inject `tests/data/*.json` (Monaco data (c) OpenStreetMap contributors, ODbL).
+Screenshots go to `out/`. `osmnet.py` drives the live download path against a fake Overpass (refusal in a 200 reply, open desert, streets without buildings, dead servers); run it after any change to the loader. `start.py` checks where a run starts (location allowed, refused, slow, remembered). `myhouse.py` checks that the player's own house is found, delivered to, and that their exact spot is never sent out. `osmtest.py`/`regtest.py` inject `tests/data/*.json` (Monaco data (c) OpenStreetMap contributors, ODbL).
 Check: boss.py (boss, shop, ending), bot.py (autoplay), loop.py (altitude + loops), crane.py (camera move), perf.py (throttled phone).
 
 ## Rules
 - Keep the late-'90s pixel style; HD is real pixels per game pixel (2, or 3 when the screen scale is 3) and auto-drops on slow phones.
 - Never commit raw asset packs from `yourfavwhitemex/asset-library` (HAP, Control Pack, Bluenote). Only the files the game uses.
+- The player's exact position (`PICK.ex`) stays on the device. Map, weather and place-name requests use the position rounded to 3 decimals.
 - Map data credit "(C) OPENSTREETMAP CONTRIBUTORS" must stay visible while flying a real town.
