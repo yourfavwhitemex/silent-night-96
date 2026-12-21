@@ -12,6 +12,8 @@ Credits always read "A MEXGAMING GAME".
 - `progression.js` - saved profile, XP/levels, end-of-night results, garage (paint jobs, trails), trophies, daily run.
 - `sw.js` (generated) + `manifest.webmanifest` + `icon-*.png` - installable, offline app.
 - `osm_town.js` - real streets: Overpass download queue, per-town cache, label-raster map builder, coastline sea, landmarks.
+- `takeoff.js` - opening cutscene (North Pole runway). Plays only when a run starts from the title with a known home town; also covers the street-map download.
+- `controls.js` - keyboard play: keys, menu highlight (`navItems` lists what each screen offers), key-cap HUD, pause screen. `touchUI()` says which controls to show.
 - `sakuga_port.js` - anime VFX (port of finktheartist/sakuga-vfx, MIT).
 - `pixelfx.js` - esbuild bundle of patch-gg/pixelfx (MIT).
 - `sprites/` - sprite-stack strips (`*.png`, emissive `*_e.png`), `models.json`, Santa team atlases (`santa_team*.png`, `deer_rear*.png`).
@@ -31,7 +33,7 @@ After changing models or any loaded asset: `python3 tools/models.py` (if models 
 
 ## Tests (`tests/`, Playwright)
 Serve the repo root on :8765 (`python3 -m http.server 8765`), then run from the repo root, e.g. `python3 tests/boss.py`.
-Screenshots go to `out/`. `osmnet.py` drives the live download path against a fake Overpass (refusal in a 200 reply, open desert, streets without buildings, dead servers); run it after any change to the loader. `start.py` checks where a run starts (location allowed, refused, slow, remembered). `myhouse.py` checks that the player's own house is found, delivered to, and that their exact spot is never sent out. `osmtest.py`/`regtest.py` inject `tests/data/*.json` (Monaco data (c) OpenStreetMap contributors, ODbL).
+Screenshots go to `out/`. `osmnet.py` drives the live download path against a fake Overpass (refusal in a 200 reply, open desert, streets without buildings, dead servers); run it after any change to the loader. `start.py` checks where a run starts (location allowed, refused, slow, remembered). `keys.py` plays through by keyboard only and checks when the cutscene runs. `myhouse.py` checks that the player's own house is found, delivered to, and that their exact spot is never sent out. `osmtest.py`/`regtest.py` inject `tests/data/*.json` (Monaco data (c) OpenStreetMap contributors, ODbL).
 Check: boss.py (boss, shop, ending), bot.py (autoplay), loop.py (altitude + loops), crane.py (camera move), perf.py (throttled phone).
 
 ## Rules

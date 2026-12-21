@@ -31,7 +31,7 @@ async def main():
         # jump to last stop and clear -> ending
         await pg.evaluate("__S.night = TOUR.length; startNight(); __S.mode='play'; __S.left=0; nightClear()"); await pg.wait_for_timeout(5400)
         print('mode', await pg.evaluate("__S.mode"))
-        await pg.wait_for_timeout(4500); await pg.screenshot(path='out/bo_end.png')
+        await pg.wait_for_function('S.endT>4.3'); await pg.screenshot(path='out/bo_end.png')
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500)
         print('after ending', await pg.evaluate("__S.mode+' night '+__S.night+' '+R.name"))
         print(errs[:5]); await b.close()
