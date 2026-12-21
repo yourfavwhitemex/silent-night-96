@@ -7,8 +7,8 @@
 <meta name="description" content="Deliver presents from your own town around the world before sunrise, in sprite-stacked late-'90s pixel art. A MexGaming game.">
 <meta property="og:title" content="SILENT NIGHT '96">
 <meta property="og:description" content="Start in your own town, dodge missiles, flak and jets, and beat the sunrise.">
-<meta property="og:image" content="https://play.victorianuestra.com/silent-night-96/og-image.png">
-<meta property="og:url" content="https://play.victorianuestra.com/silent-night-96/">
+<meta property="og:image" content="https://silentnight.victorianuestra.com/og-image.png">
+<meta property="og:url" content="https://silentnight.victorianuestra.com/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -28,6 +28,18 @@
 <body>
 <div id="safe"></div>
 <canvas id="c"></canvas>
+<script>
+// players arriving from the old address bring their save along (levels, trophies, best scores); an existing save here always wins
+(function () {
+  const m = /^#save=([\w-]+)$/.exec(location.hash); if (!m) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  try {
+    if (localStorage.getItem('sn96_prof')) return;
+    const o = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
+    for (const k of ['sn96_prof', 'sn96_best', 'sn96_best_eve', 'sn96_tut', 'sn96_mute', 'sn96_view']) if (typeof o[k] === 'string' && o[k].length < 20000) localStorage.setItem(k, o[k]);
+  } catch (e) {}
+})();
+</script>
 <script src="pixelfx.js"></script>
 <script src="sakuga_port.js"></script>
 <script src="osm_town.js"></script>
@@ -1786,7 +1798,7 @@ const bestKey = () => S.eve ? 'sn96_best_eve' : 'sn96_best';
 try { S.bestEve = +localStorage.getItem('sn96_best_eve') || 0; } catch (e) { S.bestEve = 0; }
 
 /* ---------------- share card: a pixel picture of the run ---------------- */
-const GAME_URL = 'https://play.victorianuestra.com/silent-night-96/';
+const GAME_URL = 'https://silentnight.victorianuestra.com/';
 function makeCard() {
   const W2 = 240, H2 = 126, c = document.createElement('canvas'); c.width = W2; c.height = H2; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   const bands = ['#0d1030', '#141842', '#1c2052', '#262862', '#322e6a']; bands.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, i * 18, W2, 19); });

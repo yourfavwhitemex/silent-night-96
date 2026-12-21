@@ -18,7 +18,7 @@ Credits always read "A MEXGAMING GAME".
 - `vfx/` - sprite-stacking VFX strips. `audio/` - only the sound files the game uses (see `audio/NOTICE.txt`).
 
 ## Releasing
-After changing models or any loaded asset: `python3 tools/models.py` (if models changed), then `python3 tools/pack_atlas.py sprites`, then `python3 tools/build_sw.py .` so the offline cache picks up the new files. Copy to `play/silent-night-96/` and push both repos.
+After changing models or any loaded asset: `python3 tools/models.py` (if models changed), then `python3 tools/pack_atlas.py sprites`, then `python3 tools/build_sw.py .` so the offline cache picks up the new files. Push `main`: GitHub Pages serves this repo at silentnight.victorianuestra.com (`CNAME`). The old address, `play/silent-night-96/`, becomes a forwarding page once the new one is live (branch `silent-night-move` in the Play repo).
 
 ## Tools (`tools/`)
 - `models.py` - sculpts every stacked model with the sprite-stacking skill's VoxelVolume. Set `SPRITE_STACKING` to the skill's `scripts/` folder. Writes `sprites/`.

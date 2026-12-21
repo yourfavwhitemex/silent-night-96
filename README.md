@@ -8,7 +8,7 @@ location, the run starts where Santa would, at the North Pole. Then you fly the 
 presents down lit chimneys while you dodge missiles, flak, tanks, jets and war airships. Beat the sunrise. On
 Christmas Eve, Santa's Real Night unlocks.
 
-Play: https://play.victorianuestra.com/silent-night-96/
+Play: https://silentnight.victorianuestra.com/
 
 ## Controls
 
