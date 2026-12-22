@@ -90,7 +90,7 @@ function drawResults() {
   const t = S.clearT - 0.5, w = Math.min(VW - 20, 200), h = 104, x = Math.round(VW / 2 - w / 2), y = Math.round(VH * 0.5 - h / 2) + 10;
   const slide = Math.min(1, t / 0.25), out = S.clearT > 3.8 ? (S.clearT - 3.8) / 0.3 : 0;
   ctx.save(); ctx.globalAlpha = Math.min(slide, 1 - out); ctx.imageSmoothingEnabled = true; ctx.translate(0, (1 - slide) * 20);
-  ctx.fillStyle = 'rgba(8,8,24,0.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8) : ctx.rect(x, y, w, h); ctx.fill(); ctx.strokeStyle = 'rgba(255,210,74,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+  box(x, y, w, h);
   textC(S.daily ? 'DAILY RUN DONE' : 'NIGHT ' + S.night + ' COMPLETE', VW / 2, y + 7, '#ffffff');
   for (let i = 0; i < 3; i++) { // stars pop in one by one
     const on = i < RES.stars, k = clamp((t - 0.25 - i * 0.22) / 0.2, 0, 1), sx = VW / 2 + (i - 1) * 26, sy = y + 30, r = 9 * (on ? (k < 1 ? 0.6 + k * 0.6 : 1) : 1);
@@ -109,8 +109,8 @@ function drawResults() {
 function drawToasts(dt) {
   if (!TOASTS.length) return; const T = TOASTS[0]; T.t += dt;
   const life = 2.6, k = T.t < 0.25 ? T.t / 0.25 : T.t > life - 0.3 ? (life - T.t) / 0.3 : 1, w = Math.min(VW - 16, Math.max(textW(T.title), textW(T.sub)) + 20), x = Math.round(VW / 2 - w / 2), y = Math.round(22 + SAFE.t + (k - 1) * 16);
-  ctx.save(); ctx.globalAlpha = Math.max(0, k); ctx.imageSmoothingEnabled = true; ctx.fillStyle = 'rgba(8,8,24,0.92)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, 22, 6) : ctx.rect(x, y, w, 22); ctx.fill(); ctx.strokeStyle = T.col; ctx.lineWidth = 1; ctx.stroke();
-  textC(T.title, VW / 2, y + 4, T.col); textC(T.sub, VW / 2, y + 13, '#cfe0ff'); ctx.restore();
+  ctx.save(); ctx.globalAlpha = Math.max(0, k); ctx.imageSmoothingEnabled = true; box(x, y, w, 23);
+  textC(T.title, VW / 2, y + 6, T.col); textC(T.sub, VW / 2, y + 14, '#cfe0ff'); ctx.restore();
   if (T.t > life) TOASTS.shift();
 }
 
@@ -141,20 +141,19 @@ function progMenu() {
   const bw = Math.min(70, Math.floor((VW - 16 - gap * 2) / 3)), x0 = Math.round(VW / 2 - (bw * 3 + gap * 2) / 2);
   labs.forEach(([id, lab, col], i) => {
     const b = btns['p_' + id] = { x: x0 + i * (bw + gap), y, w: bw, h: 14 };
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.fillStyle = 'rgba(14,14,36,0.85)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(b.x, b.y, b.w, b.h, 7) : ctx.rect(b.x, b.y, b.w, b.h); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    textC(lab, b.x + b.w / 2, b.y + 4, col, 1, null);
+    btnBox(b, lab, ['#b8601c', '#1f8a4a', '#a8801c'][i]);
   });
-  textC('LEVEL ' + PROF.lvl + '  ' + Object.keys(PROF.ach).length + '/' + ACH.length + ' TROPHIES', VW / 2, y - 10, '#9aa8d8');
+  textC('LEVEL ' + PROF.lvl + '  ' + Object.keys(PROF.ach).length + '/' + ACH.length + ' TROPHIES', VW / 2, y - 9, '#ffffff');
   if (PANEL.open) drawPanel();
 }
 function panelBox() { const w = Math.min(VW - 12, 240), h = Math.min(VH - 30 - SAFE.t - SAFE.b, 300); return { x: Math.round(VW / 2 - w / 2), y: Math.round(VH / 2 - h / 2), w, h }; }
 function drawPanel() {
-  const P2 = panelBox(); ctx.fillStyle = 'rgba(3,4,12,0.8)'; ctx.fillRect(0, 0, VW, VH);
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.fillStyle = 'rgba(14,14,36,0.97)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(P2.x, P2.y, P2.w, P2.h, 10) : ctx.rect(P2.x, P2.y, P2.w, P2.h); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.stroke(); ctx.restore();
+  const P2 = panelBox(); ctx.fillStyle = 'rgba(8,10,44,0.62)'; ctx.fillRect(0, 0, VW, VH);
+  box(P2.x, P2.y, P2.w, P2.h);
   btns.p_close = { x: P2.x + P2.w - 22, y: P2.y + 4, w: 18, h: 12 }; textC('X', btns.p_close.x + 9, btns.p_close.y + 3, '#cfe0ff');
   PANEL.hits = [];
   if (PANEL.open === 'garage') {
-    textC('GARAGE', VW / 2, P2.y + 8, '#7dffb0', 2); textC('LEVEL ' + PROF.lvl + '  -  ' + PROF.xp + '/' + xpNeed(PROF.lvl) + ' XP', VW / 2, P2.y + 24, '#9aa8d8');
+    bigC('GARAGE', VW / 2, P2.y + 7, { rows: TALL }); textC('LEVEL ' + PROF.lvl + '  -  ' + PROF.xp + '/' + xpNeed(PROF.lvl) + ' XP', VW / 2, P2.y + 24, '#9aa8d8');
     textC('PAINT JOB', P2.x + 40, P2.y + 36, '#cfe0ff');
     const cols = 3, cw = Math.floor((P2.w - 16) / cols), ch = Math.min(46, Math.floor((P2.h - 134) / 2));
     SKINS.forEach((sk, i) => {
@@ -175,7 +174,7 @@ function drawPanel() {
       if (ok) PANEL.hits.push([{ x: bx, y: by, w: bw2, h: 11 }, () => { PROF.trail = tr.id; profSave(); }]);
     });
   } else if (PANEL.open === 'trophies') {
-    textC('TROPHIES', VW / 2, P2.y + 8, '#ffd24a', 2); textC(Object.keys(PROF.ach).length + ' OF ' + ACH.length, VW / 2, P2.y + 24, '#9aa8d8');
+    bigC('TROPHIES', VW / 2, P2.y + 7, { rows: TALL }); textC(Object.keys(PROF.ach).length + ' OF ' + ACH.length, VW / 2, P2.y + 24, '#9aa8d8');
     const rh = Math.min(20, Math.floor((P2.h - 40) / ACH.length));
     ACH.forEach((a, i) => {
       const got = !!PROF.ach[a.id], y = P2.y + 36 + i * rh;
@@ -183,7 +182,7 @@ function drawPanel() {
       text(a.name, P2.x + 26, y + 1, got ? '#ffd24a' : '#8a8ca8'); text(a.d, P2.x + 26, y + 9, got ? '#cfe0ff' : '#5a5c78');
     });
   } else if (PANEL.open === 'daily') {
-    const di = dailyInfo(); textC('DAILY RUN', VW / 2, P2.y + 8, '#ffb04a', 2); textC(di.key, VW / 2, P2.y + 24, '#9aa8d8');
+    const di = dailyInfo(); bigC('DAILY RUN', VW / 2, P2.y + 7, { rows: TALL }); textC(di.key, VW / 2, P2.y + 24, '#9aa8d8');
     textC('TODAY: ' + di.reg.city, VW / 2, P2.y + 44, '#ffffff'); textC(di.reg.sub, VW / 2, P2.y + 53, '#9aa8d8');
     textC('TWISTS', VW / 2, P2.y + 70, '#cfe0ff'); di.mods.forEach((m, i) => textC(m.name, VW / 2, P2.y + 80 + i * 9, '#ffb04a'));
     textC('ONE NIGHT. SAME RUN FOR EVERYONE TODAY.', VW / 2, P2.y + 108, '#8a9ac0');

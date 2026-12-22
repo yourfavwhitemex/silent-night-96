@@ -263,7 +263,7 @@ let OSM_ROADS = [], OSM_ROADPTS = [], OSM_SIGNS = [];
 let MINE = null; // the player's own house, when we know where they are
 
 function buildWorldOSM(reg, d) {
-  R = reg; seed = 1996 + [...(reg.name || 'HOME')].reduce((a, ch) => a + ch.charCodeAt(0), 0) * 7;
+  landTheme(reg); R = reg; seed = 1996 + [...(reg.name || 'HOME')].reduce((a, ch) => a + ch.charCodeAt(0), 0) * 7;
   gDirty = true; gData = null;
   K = KITS[R.kit] || {}; waterSet = new Set(); bridges = []; cars = []; train = null; tumbles = [];
   statics = []; houses = []; searchlights = []; OSM_ROADS = []; OSM_ROADPTS = []; OSM_SIGNS = []; MINE = null;
@@ -317,43 +317,35 @@ function buildWorldOSM(reg, d) {
   const [g0, g1, g2] = R.ground;
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const T = c => c.map(hex);
-  const ws = K.wstyle, WCOL = T(ws === 'ice' ? ['#b4c8e2', '#d4e2f2', '#96aecb'] : ws === 'harbour' || ws === 'sea' ? ['#1e4a7e', '#2e62a0', '#163a68'] : ws === 'canal' ? ['#22405e', '#2e5274', '#1a3450'] : ['#2a4a7a', '#3c64a0', '#1e3a66']);
+  const ice = K.wstyle === 'ice', bio = R.bio, sn = snowyLand;
   const PAL = [];
-  PAL[L_.BASE] = [g0, g1, g2];
-  PAL[L_.LAWN] = snowyLand ? T(['#dfe7f4', '#c9d5ea', '#b8c8a8']) : deserty ? T(['#c8b088', '#b49a74', '#a08a6a']) : T(['#5a8a46', '#4e7a3e', '#6a9a52']);
-  PAL[L_.YARD] = PAL[L_.LAWN];
-  PAL[L_.PARK] = snowyLand ? T(['#e4ecf8', '#ccd8ec', '#b4c4a4']) : T(['#4e8a40', '#447a38', '#5e9a4a']);
-  PAL[L_.WOOD] = snowyLand ? T(['#c8d4e4', '#3e5a44', '#e8eef8']) : T(['#3a6232', '#30562a', '#46703c']);
-  PAL[L_.FARM] = snowyLand ? T(['#c8d2e6', '#a8b4cc', '#d8e0f0']) : T(['#7a6a4a', '#5e5038', '#8a7a58']);
-  PAL[L_.SCRUB] = [g0.map((v, i) => v - [14, 6, 14][i]), g1.map((v, i) => v - [10, 2, 12][i]), [110, 126, 82]];
-  PAL[L_.SAND] = T(['#d8c49a', '#c8b488', '#e6d4aa']);
-  PAL[L_.PAVED] = T(['#5e6068', '#585a62', '#686a72']);
-  PAL[L_.WATER] = WCOL; PAL[L_.POOL] = T([R.pond[0], R.pond[1], R.pond[1]]);
-  const SWC = snowyLand ? ['#c8d0e2', '#aab4cc'] : deserty ? ['#dcd4c4', '#c4bcac'] : ['#a4a6b2', '#8a8c9a'];
-  PAL[L_.WALK] = T([SWC[0], SWC[1], SWC[0]]); PAL[L_.FOOT] = T([SWC[0], SWC[1], SWC[0]]);
-  PAL[L_.ROAD] = T([R.road, R.road, '#4a4e5c']); PAL[L_.MWAY] = T(['#34363f', '#30323a', '#3a3c46']);
+  PAL[L_.PAVED] = T(sn ? ['#c2cee2', '#aebdd6', '#d6e0ee'] : ['#c8c0ae', '#b4ab98', '#d8d2c0']); PAL[L_.POOL] = T([R.pond[0], R.pond[1], R.pond[1]]); PAL[L_.WATER] = [SEA[4], SEA[2], SEA[5]];
+  PAL[L_.SAND] = T(['#f4da94', '#e2c47c', '#fdeab4']);
+  const SWC = sn ? ['#f2f7fd', '#c4d2e8'] : deserty ? ['#f4e6c4', '#d8c498'] : ['#f2e6c8', '#d2c09a'];
+  PAL[L_.WALK] = T([SWC[0], SWC[1], SWC[0]]); PAL[L_.FOOT] = PAL[L_.WALK];
+  PAL[L_.ROAD] = T([R.road, R.road, R.road]); PAL[L_.MWAY] = T(['#565c78', '#50566f', '#5e6480']);
   PAL[L_.LANE] = T([R.lane, R.lane, R.lane]); PAL[L_.DRIVE] = T([R.drive, R.drive, R.drive]);
-  PAL[L_.ROOF_R] = T(['#a85a48', '#9a4e3e', '#b4664e']); PAL[L_.ROOF_C] = T(['#8a8e98', '#7e828c', '#969aa4']);
-  PAL[L_.ROOF_I] = T(['#9a968a', '#8a867a', '#a6a296']); PAL[L_.ROOF_S] = T(['#b8a888', '#a89878', '#c4b494']);
-  PAL[L_.WALL] = T(['#2e2a36', '#2e2a36', '#36323e']); PAL[L_.BRIDGE] = T(['#9a9cac', '#8a8c9c', '#9a9cac']);
-  PAL[L_.PITCH] = T(['#4a8a3e', '#44803a', '#4a8a3e']); PAL[L_.TRACK] = T(['#8a7458', '#7a6448', '#9a8468']);
+  PAL[L_.ROOF_R] = T(sn ? ['#f6faff', '#d2dff0', '#ffffff'] : ['#e25c3e', '#c4482f', '#f07a54']); PAL[L_.ROOF_C] = T(sn ? ['#eaf1fa', '#d0dcec', '#ffffff'] : ['#d4d8e2', '#bcc2d0', '#e6eaf2']);
+  PAL[L_.ROOF_I] = T(['#a8b4d0', '#8c9abc', '#bcc6de']); PAL[L_.ROOF_S] = T(['#f0c67c', '#d8a85c', '#ffdc9c']);
+  PAL[L_.WALL] = T(['#4a4664', '#4a4664', '#56527a']); PAL[L_.BRIDGE] = T(['#f0e2c0', '#d8c8a0', '#f0e2c0']);
+  PAL[L_.PITCH] = T(['#54b444', '#48a43e', '#62c04c']); PAL[L_.TRACK] = T(['#c89c60', '#b0854c', '#d8b078']);
+  const DS = Lb.includes(L_.WATER) ? shoreDist(Lb, L_.WATER) : null;
   const roofish = v => v >= L_.ROOF_R && v <= L_.ROOF_S, roady = v => v === L_.ROAD || v === L_.MWAY || v === L_.LANE;
   const s = rnd; // deterministic noise per town
   for (let y = 0; y < WS; y++) for (let x = 0; x < WS; x++) {
-    const i = y * WS + x, v = Lb[i], pal = PAL[v] || PAL[0], n = s();
-    let c = n < 0.08 ? pal[1] : n > 0.97 ? pal[2] : pal[0];
+    const i = y * WS + x, v = Lb[i], pal = PAL[v] || PAL[L_.PAVED], n = s();
+    let c = v === L_.BASE ? landRGB(bio, x, y) : v === L_.SCRUB ? (landRGB(bio, x + 300, y)) : v === L_.LAWN || v === L_.YARD ? (sn ? landRGB(bio, x, y) : deserty ? landRGB(bio, x + 90, y + 70) : tone4(GRASS, x, y)) : v === L_.PARK ? (sn ? landRGB(bio, x, y) : tone4(PARKG, x, y)) : v === L_.WOOD ? (sn ? landRGB(bio, x, y) : tone4(WOODG, x, y)) : v === L_.FARM ? landFarm(x, y, sn) : v === L_.WATER ? seaRGB(DS[i], x, y, ice) : v === L_.PAVED ? ((x % 34 < 1 || y % 34 < 1) ? pal[1] : wn(x >> 2, y >> 2) > 150 ? pal[2] : n < 0.04 ? pal[1] : pal[0]) : n < 0.08 ? pal[1] : n > 0.97 ? pal[2] : pal[0];
     const up = y > 0 ? Lb[i - WS] : v, dn = y < WS - 1 ? Lb[i + WS] : v, lf = x > 0 ? Lb[i - 1] : v, rt = x < WS - 1 ? Lb[i + 1] : v;
-    if (roofish(v)) { if (up !== v || dn !== v || lf !== v || rt !== v) c = [42, 38, 48]; else if (v === L_.ROOF_R && y % 3 === 0) c = pal[1]; else if (v === L_.ROOF_C && (x * 7 + y * 13) % 97 === 0) c = [70, 72, 80]; }
-    else if (roady(v) && v !== L_.LANE) { if (up === L_.WALK || dn === L_.WALK || lf === L_.WALK || rt === L_.WALK) c = [90, 92, 104]; }
+    if (roofish(v)) { if (up !== v || dn !== v || lf !== v || rt !== v) c = [54, 44, 66]; else if ((y > 2 && Lb[i - WS * 3] !== v) || (x > 2 && Lb[i - 3] !== v)) c = pal[2]; else if ((y < WS - 3 && Lb[i + WS * 3] !== v) || (x < WS - 3 && Lb[i + 3] !== v)) c = pal[1].map(q => q - 24); else if (v === L_.ROOF_R && y % 3 === 0) c = pal[1]; else if (v === L_.ROOF_C && (x * 7 + y * 13) % 97 === 0) c = [150, 156, 176]; }
+    else if (roady(v) && v !== L_.LANE) { if (up === L_.WALK || dn === L_.WALK || lf === L_.WALK || rt === L_.WALK) c = sn ? [120, 134, 166] : [70, 62, 70]; }
     else if (v === L_.WALK) { if (x % 8 === 0 || y % 8 === 0) c = pal[1]; }
     else if (v === L_.POOL) { if (up !== v || dn !== v || lf !== v || rt !== v) c = [232, 224, 200]; else if (n < 0.02) c = [200, 240, 255]; }
     else if (v === L_.PITCH) { if (up !== v || dn !== v || lf !== v || rt !== v) c = [230, 232, 236]; }
-    else if (v === L_.WATER) { if ((up !== v && up !== L_.BRIDGE) || (dn !== v && dn !== L_.BRIDGE) || (lf !== v && lf !== L_.BRIDGE) || (rt !== v && rt !== L_.BRIDGE)) c = hex(K.shore ? K.shore[0] : '#9a9488'); else if (n < 0.04) c = pal[1].map(q => q + 20); }
-    else if (v === L_.FARM) { if (y % 5 < 2) c = pal[1]; }
-    else if (v === L_.PAVED) { if ((x + y) % 23 === 0 && n < 0.5) c = [76, 78, 88]; }
+    else if (v === L_.WATER) { if ((up !== v && up !== L_.BRIDGE) || (dn !== v && dn !== L_.BRIDGE) || (lf !== v && lf !== L_.BRIDGE) || (rt !== v && rt !== L_.BRIDGE)) c = sn ? [255, 255, 255] : [250, 236, 184]; }
+    else if (v === L_.PAVED) { if ((x + y) % 23 === 0 && n < 0.5) c = pal[1]; }
     const o = i * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
   }
-  gctx.putImageData(id, 0, 0);
+  gctx.putImageData(id, 0, 0); landRoofs(Lb, roofish);
   // ---- things that stand up ----
   const RES = []; // spots reserved for the region's landmark
   const free = (x, y, r = 3) => { for (const [qx, qy, qr] of RES) if (Math.hypot(x - qx, y - qy) < qr) return false; for (const [ox, oy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { const v = osmLbl(x + ox, y + oy); if (v < 0 || !(v === L_.BASE || v === L_.LAWN || v === L_.PARK || v === L_.WOOD || v === L_.SCRUB || v === L_.SAND || v === L_.YARD || v === L_.FARM)) return false; } return true; };
@@ -382,11 +374,12 @@ function buildWorldOSM(reg, d) {
   for (const t of d.trees) if (free(t[0], t[1], 2)) put(tree(), t[0], t[1], rnd() * TAU, 7);
   for (const [c, p] of d.areas) { // trees in parks and woods
     if (c !== 'park' && c !== 'wood') continue;
-    const a = osmArea(p), n = Math.min(c === 'wood' ? 60 : 24, Math.round(a / (c === 'wood' ? 700 : 2400)));
+    const a = osmArea(p), n = Math.min(c === 'wood' ? 190 : 60, Math.round(a / (c === 'wood' ? 320 : 1300)));
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
     for (let k = 0, tries = 0; k < n && tries < n * 6; tries++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (osmInPoly(p, x, y) && free(x, y, 5)) { put(tree(), x, y, rnd() * TAU, 7); k++; } }
   }
-  for (let k = 0; k < 140; k++) { const x = rnd() * WS, y = rnd() * WS, v = osmLbl(x, y); if ((v === L_.LAWN || v === L_.BASE || v === L_.SCRUB) && free(x, y, 6) && statics.every(o => !o.house || Math.hypot(o.x - x, o.y - y) > 24)) put(R.extra && rnd() < 0.1 ? R.extra : tree(), x, y, rnd() * TAU, 7); }
+  for (let k = 0; k < (deserty ? 170 : 300); k++) { const x = rnd() * WS, y = rnd() * WS, v = osmLbl(x, y); if ((v === L_.LAWN || v === L_.BASE || v === L_.SCRUB) && free(x, y, 6) && statics.every(o => !o.house || Math.hypot(o.x - x, o.y - y) > 24)) put(R.extra && rnd() < 0.1 ? R.extra : tree(), x, y, rnd() * TAU, 7); }
+  landTrees((x, y) => free(x, y, 6) && osmLbl(x, y) !== L_.FARM);
   // street furniture along the real roads
   for (const rd of OSM_ROADS) {
     if (!OSM_MAJOR.has(rd.t)) continue;
@@ -413,10 +406,8 @@ function buildWorldOSM(reg, d) {
   const busy = drivable.filter(r => r.w >= 22), pool = busy.length >= 3 ? busy.concat(drivable) : drivable;
   for (let i = 0; i < (K.cars || 4) * 3 && pool.length; i++) { const rd = pool[rnd() * pool.length | 0], dir = rd.one ? 1 : (rnd() < 0.5 ? 1 : -1); cars.push({ path: rd.pi, p: rnd() * rd.pi.L, dir, sp: rr(28, 48) + (rd.w >= 26 ? 20 : 0), kind: carKind(), off: rd.one ? 0 : rd.w / 4 }); }
   // the world-edge patterns
-  { const t = document.createElement('canvas'); t.width = t.height = 64; const tg = t.getContext('2d'); const td = tg.createImageData(64, 64);
-    for (let i = 0; i < 64 * 64; i++) { const n = rnd(); const c = n < 0.08 ? g1 : n > 0.97 ? g2 : g0; td.data.set([c[0], c[1], c[2], 255], i * 4); }
-    tg.putImageData(td, 0, 0); snowPat = ctx.createPattern(t, 'repeat');
-    const w = document.createElement('canvas'); w.width = w.height = 64; const wg = w.getContext('2d'); wg.fillStyle = '#2a4a7a'; wg.fillRect(0, 0, 64, 64); seaPat = ctx.createPattern(w, 'repeat'); }
+  { snowPat = landPattern(R.bio);
+    const w = document.createElement('canvas'); w.width = w.height = 64; const wg = w.getContext('2d'); wg.fillStyle = '#1f62bf'; wg.fillRect(0, 0, 64, 64); seaPat = ctx.createPattern(w, 'repeat'); }
   if (me && !MINE) { let bd = Math.max(75, Math.min(135, (PICK.acc || 0) * OSM_SC)); for (const h of houses) { const q = Math.hypot(h.x - me[0], h.y - me[1]); if (q < bd) { bd = q; MINE = h; } } } // between walls (phones drift): the closest house
   for (const h of houses) { const m = MODELS[h.kind], a = h.h - Math.PI / 2, [lx, ly] = m.chim || [0, 0]; h.cx = h.x + lx * Math.cos(a) - ly * Math.sin(a); h.cy = h.y + lx * Math.sin(a) + ly * Math.cos(a); }
   OSM.on = true;

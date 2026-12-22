@@ -5,7 +5,7 @@ from pathlib import Path
 
 g = Path(sys.argv[1])
 pats = ['index.html', '*.js', 'manifest.webmanifest', 'icon-*.png', 'sprites/models.json', 'sprites/atlas.json', 'sprites/atlas_*.png',
-        'sprites/santa_team*', 'sprites/deer_rear*', 'sprites/santa_anim*', 'vfx/*', 'audio/*.mp3']
+        'sprites/santa_team*', 'sprites/deer_rear*', 'sprites/santa_anim*', 'vfx/*', 'audio/*.mp3', 'geo/world.*']
 files = sorted({p.relative_to(g).as_posix() for pat in pats for p in g.glob(pat) if p.is_file() and p.name != 'sw.js'})
 h = hashlib.sha1()
 for f in files: h.update(f.encode()); h.update((g / f).read_bytes())

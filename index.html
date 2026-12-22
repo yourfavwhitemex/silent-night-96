@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0d1030">
-<meta name="claude:search" content="A late-'90s pixel-art arcade game where Santa flies his sleigh over a snowy war-torn town at night, dropping presents down lit chimneys while dodging homing missiles, flak bursts, tanks and fighter jets. Fake-3D sprite-stacked houses, trees and vehicles rotate as the camera follows the sleigh. Steer with a drag or arrow keys, drop gifts, pop flares and boost before sunrise.">
+<meta name="claude:search" content="A late-'90s pixel-art arcade game where Santa flies his sleigh over real towns and across a bright top-down map of the world, dropping presents down lit chimneys while dodging homing missiles, flak bursts, tanks and fighter jets. Fake-3D sprite-stacked houses, trees and vehicles rotate as the camera follows the sleigh. Steer with a drag or arrow keys, drop gifts, pop flares and boost before sunrise.">
 <style>
   html,body{margin:0;height:100%;background:#05060f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;image-rendering:crisp-edges}
@@ -46,6 +46,10 @@
 <script src="progression.js"></script>
 <script src="takeoff.js"></script>
 <script src="controls.js"></script>
+<script src="worldmap.js"></script>
+<script src="landart.js"></script>
+<script src="panel.js"></script>
+<script src="mapflight.js"></script>
 <script>
 /* SILENT NIGHT '96
    Fake-3D sprite stacks sculpted with the sprite-stacking skill (github.com/danielwh2/sprite-stacking, MIT, Daniel White):
@@ -524,14 +528,13 @@ function waterAt(x, y) {
 function buildWorld(reg) {
   OSMW = null; OSM.on = false; MINE = null; OSM_SIGNS = [];
   { const od = osmFor(reg); if (od && osmUsable(od)) { buildWorldOSM(reg, od); return; } } // real map for this stop, if it's downloaded
-  R = reg; seed = 1996 + [...reg.name].reduce((a, ch) => a + ch.charCodeAt(0), 0) * 7;
+  landTheme(reg); R = reg; seed = 1996 + [...reg.name].reduce((a, ch) => a + ch.charCodeAt(0), 0) * 7;
   gDirty = true; gData = null;
   K = KITS[R.kit] || {}; waterSet = new Set((K.water || []).map(c => c[0] + ',' + c[1])); bridges = []; cars = []; train = null; tumbles = [];
   const [g0, g1, g2] = R.ground;
   const id = gctx.createImageData(WS, WS), d = id.data;
   for (let y = 0; y < WS; y++) for (let x = 0; x < WS; x++) {
-    const i = (y * WS + x) * 4, n = rnd();
-    const c = n < 0.08 ? g1 : n > 0.97 ? g2 : g0;
+    const i = (y * WS + x) * 4, c = landRGB(R.bio, x, y);
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
   }
   gctx.putImageData(id, 0, 0);
@@ -550,7 +553,7 @@ function buildWorld(reg) {
   for (let k = 0; k <= WS / BS; k++) for (let j = 0; j <= WS / BS; j++) { gctx.fillStyle = R.road; gctx.fillRect(k * BS - ROAD / 2 + 2, j * BS - ROAD / 2 + 2, ROAD - 4, ROAD - 4); }
   // sidewalks with curbs and slab seams around every block
   const snowyLand = R.ground[0][2] > 220 && R.ground[0][0] > 180, deserty = R.ground[0][0] > 180 && R.ground[0][2] < 170;
-  const SWC = snowyLand ? ['#c8d0e2', '#aab4cc'] : deserty ? ['#cabea4', '#b0a488'] : ['#a4a6b2', '#8a8c9a'];
+  const SWC = snowyLand ? ['#f2f7fd', '#c4d2e8'] : deserty ? ['#f4e6c4', '#d8c498'] : ['#f2e6c8', '#d2c09a'];
   if (R.kit !== 'lapland') for (let bx = 0; bx < WS / BS; bx++) for (let by = 0; by < WS / BS; by++) {
     const x0 = bx * BS + ROAD / 2, y0 = by * BS + ROAD / 2, w = BS - ROAD;
     gctx.fillStyle = SWC[0]; gctx.fillRect(x0, y0, w, SW); gctx.fillRect(x0, y0 + w - SW, w, SW); gctx.fillRect(x0, y0, SW, w); gctx.fillRect(x0 + w - SW, y0, SW, w);
@@ -571,7 +574,7 @@ function buildWorld(reg) {
   }
   for (let i = 0; i < 600; i++) { gctx.fillStyle = rgb(rnd() < 0.5 ? g2 : g1); const x = rnd() * WS | 0, y = rnd() * WS | 0; gctx.fillRect(x, y, 2, 1); }
   // water: harbours, rivers, canals, lakes and sea, with a shore band on the land side
-  const WCOL = { ice: ['#b8cce4', '#d8e6f6', '#94acc8'], canal: ['#1c2a4a', '#2c4070', '#141e38'], harbour: ['#1a3a6a', '#2c5a96', '#123060'], river: ['#2a3c5a', '#3c5478', '#1e2c48'], sea: ['#1a4a7a', '#2c6aa6', '#123a66'] }[K.wstyle || 'harbour'];
+  const WCOL = { ice: ['#cfe6f8', '#ffffff', '#92c4ea'], canal: ['#2f86d8', '#62cbe8', '#1f62bf'], harbour: ['#2a7fd4', '#62cbe8', '#1f62bf'], river: ['#3290e0', '#7ad6ee', '#246cc4'], sea: ['#2a7fd4', '#62cbe8', '#1f62bf'] }[K.wstyle || 'harbour'];
   const [shoreCol, shoreW] = K.shore || ['#9a9488', 4];
   for (const key of waterSet) {
     const [bx, by] = key.split(',').map(Number);
@@ -590,9 +593,7 @@ function buildWorld(reg) {
   for (const k of K.bridgesV || []) for (let by = 0; by < nb; by++) if (isW(k - 1, by) && isW(k, by)) deck(k * BS - ROAD / 2, by * BS - ROAD / 2, ROAD, BS + ROAD, true);
   for (const k of K.bridgesH || []) for (let bx = 0; bx < nb; bx++) if (isW(bx, k - 1) && isW(bx, k)) deck(bx * BS - ROAD / 2, k * BS - ROAD / 2, BS + ROAD, ROAD, false);
   statics = []; houses = []; searchlights = [];
-  { const t = document.createElement('canvas'); t.width = t.height = 64; const tg = t.getContext('2d'); const td = tg.createImageData(64, 64);
-    for (let i = 0; i < 64 * 64; i++) { const n = rnd(); const c = n < 0.08 ? g1 : n > 0.97 ? g2 : g0; td.data.set([c[0], c[1], c[2], 255], i * 4); }
-    tg.putImageData(td, 0, 0); snowPat = ctx.createPattern(t, 'repeat');
+  { snowPat = landPattern(R.bio);
     const w = document.createElement('canvas'); w.width = w.height = 64; const wg = w.getContext('2d'); wg.fillStyle = WCOL[0]; wg.fillRect(0, 0, 64, 64);
     for (let i = 0; i < 40; i++) { wg.fillStyle = rnd() < .6 ? WCOL[1] : WCOL[2]; wg.fillRect(rnd() * 60 | 0, rnd() * 64 | 0, 4, 1); }
     seaPat = ctx.createPattern(w, 'repeat'); }
@@ -650,13 +651,12 @@ function buildWorld(reg) {
       gctx.fillStyle = R.pond[1]; gctx.fillRect(cx + 4, cy + 2, 12, 2); gctx.fillRect(cx + 26, cy + 18, 10, 2);
     } else if (K.fields && roll > 0.55) { // farm: ploughed fields, a barn, a silo and one farmhouse
       const x0 = cx - BS / 2 + ROAD / 2 + 4, y0 = cy - BS / 2 + ROAD / 2 + 4, w = BS - ROAD - 8, snowyF = R.ground[0][2] > 220;
-      gctx.fillStyle = snowyF ? '#c8d2e6' : '#7a6a4a'; gctx.fillRect(x0, y0, w, w);
-      gctx.fillStyle = snowyF ? '#a8b4cc' : '#5e5038'; for (let y = y0 + 2; y < y0 + w; y += 5) gctx.fillRect(x0, y, w, 2);
+      { const id2 = gctx.createImageData(w, w); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const c = landFarm(x0 + x, y0 + y, snowyF), o = (y * w + x) * 4; id2.data[o] = c[0]; id2.data[o + 1] = c[1]; id2.data[o + 2] = c[2]; id2.data[o + 3] = 255; } gctx.putImageData(id2, x0, y0); }
       add({ kind: 'barn', x: cx + 40, y: cy - 40, h: H, r: 22 }); add({ kind: 'silo', x: cx + 70, y: cy - 66, h: 0, r: 9 });
       const o = { kind: R.houses[0], x: cx - 46, y: cy + 46, h: H, r: 18, house: true }; add(o); houses.push(o);
     } else { // houses
       const spots = [[-58, -46], [0, -46], [58, -46], [-58, 46], [0, 46], [58, 46]];
-      const LAWN = snowyLand ? ['#dfe7f4', '#c9d5ea', '#b8c8a8'] : deserty ? ['#c8b088', '#b49a74', '#a08a6a'] : R.kit === 'tokyo' ? ['#8a8e9c', '#7a7e8c', '#6a8a5a'] : R.ground[0][1] > 140 && R.ground[0][0] < 120 ? ['#4e8a44', '#447a3c', '#5e9a4e'] : ['#5a8a46', '#4e7a3e', '#6a9a52'];
+      const LAWN = snowyLand ? ['#eef4fc', '#cfdcee', '#a8c49a'] : deserty ? ['#d6bc84', '#b89c66', '#a8b45a'] : ['#62bc4a', '#4aa240', '#86d05a'];
       const inner = BS / 2 - ROAD / 2 - SW;
       for (const [sx, sy] of spots) { // lawns, front and back
         const lx = cx + sx - 28, ly = sy < 0 ? cy - inner : cy + 1, lw = 56, lh = inner - 1;
@@ -729,6 +729,9 @@ function buildWorld(reg) {
     const vert = rnd() < 0.5, k = 1 + (rnd() * (nb - 1) | 0), dir = rnd() < .5 ? 1 : -1;
     cars.push({ ax: vert ? 'y' : 'x', c: k * BS + dir * 4 * (vert ? -1 : 1), p: rnd() * WS, dir, sp: rr(28, 48), kind: carKind() });
   }
+  { // groves on open land only: the ground pixel has to be a land colour
+    const gd = gctx.getImageData(0, 0, WS, WS).data, okc = new Set(), k3 = c => (c[0] << 16) | (c[1] << 8) | c[2]; for (const c of [...BIO[R.bio].rgb, ...(BIO[R.bio].thaw ? THAW : []), ...['#eef4fc', '#cfdcee', '#62bc4a', '#4aa240', '#86d05a', '#d6bc84', '#b89c66', '#a8b45a'].map(hx)]) okc.add(k3(c));
+    landTrees((x, y) => { if (waterAt(x, y)) return false; for (const [a, b] of [[0, 0], [-8, 0], [8, 0], [0, 8], [0, -8]]) { const i = ((y + b | 0) * WS + (x + a | 0)) * 4; if (!okc.has((gd[i] << 16) | (gd[i + 1] << 8) | gd[i + 2])) return false; } return true; }); }
   for (const h of houses) {
     const m = MODELS[h.kind], a = h.h - Math.PI / 2, [lx, ly] = m.chim;
     h.cx = h.x + lx * Math.cos(a) - ly * Math.sin(a); h.cy = h.y + lx * Math.sin(a) + ly * Math.cos(a);
@@ -861,12 +864,12 @@ const keys = {};
 const input = { turn: 0, drop: false, flare: false, boost: false, loop: false };
 let joy = null; const btns = {}; const ptrBtn = {};
 function layoutButtons() {
-  const m = 6 + SAFE.r, mb = 6 + SAFE.b, big = Math.round(Math.min(VW, VH) * 0.2), sm = Math.round(big * 0.62);
+  const m = 6 + SAFE.r, mb = 6 + SAFE.b + PANEL_H, big = Math.round(Math.min(VW, VH) * 0.2), sm = Math.round(big * 0.62);
   btns.drop = { x: VW - m - big, y: VH - mb - big, w: big, h: big, label: 'DROP', col: '#d8323c' };
   btns.flare = { x: VW - m - big - 4 - sm, y: VH - mb - sm, w: sm, h: sm, label: 'FLARE', col: '#e89a2a' };
   btns.boost = { x: VW - m - sm, y: VH - mb - big - 4 - sm, w: sm, h: sm, label: 'BOOST', col: '#3a8ad8' };
   btns.loop = { x: VW - m - sm, y: btns.boost.y - 4 - sm, w: sm, h: sm, label: 'LOOP', col: '#8a4ad8' };
-  btns.mute = { x: VW - 18 - SAFE.r, y: 22 + SAFE.t, w: 14, h: 10, label: '', col: '#333' };
+  btns.mute = { x: VW - 20 - SAFE.r, y: 6 + SAFE.t, w: 14, h: 10, label: '', col: '#333' };
   btns.cam = { x: btns.flare.x, y: btns.flare.y - 4 - sm, w: sm, h: sm, label: 'CAM', col: '#3a8a5a' }; // with the other controls
   if (!touchUI()) layoutKeys();
 }
@@ -878,7 +881,7 @@ cv.addEventListener('pointerdown', e => {
   if (inB(btns.mute, p)) { toggleMute(); return; }
   if (S.mode === 'splash') { S.mode = 'title'; return; }
   if (S.mode === 'takeoff') { takeoffSkip(); return; }
-  if ((S.mode === 'play' || S.mode === 'pause') && inB(btns.cam, p)) { btns.cam.pressT = S.t; toggleView(); return; }
+  if ((S.mode === 'play' || (S.mode === 'pause' && !flyShown())) && inB(btns.cam, p)) { btns.cam.pressT = S.t; toggleView(); return; }
   if (S.mode === 'title' && !S.wait && progTap(p)) return;
   if (S.mode === 'title' && !PANEL.open && btns.eve && inB(btns.eve, p)) { S.daily = null; begin(true); return; }
   if (S.mode === 'over' && inB(btns.share, p)) { shareRun(); return; }
@@ -888,9 +891,9 @@ cv.addEventListener('pointerdown', e => {
   if (S.mode === 'title' || S.mode === 'over') { S.daily = null; if (S.overT === undefined || S.overT > 1) begin(S.mode === 'over' ? S.eve : false); return; }
   if (S.mode === 'shop') { shopTap(p); return; }
   if (S.mode === 'ending') { endTap(p); return; }
-  if (S.mode === 'pause') { if (inB(btns.quit, p)) toTitle(); else S.mode = 'play'; return; }
+  if (S.mode === 'pause') { if (inB(btns.quit, p)) toTitle(); else resumeGame(); return; }
   if (TUT.on && btns.tutSkip && inB(btns.tutSkip, p) && S.mode === 'play') { tutEnd(true); return; }
-  if (p.x < 26 && p.y < 34 + SAFE.t && S.mode === 'play') { S.mode = 'pause'; return; }
+  if (p.x < 30 + SAFE.l && p.y < 30 + SAFE.t && (S.mode === 'play' || S.mode === 'fly')) { pauseGame(); return; }
   for (const k of ['drop', 'flare', 'boost', 'loop']) if (inB(btns[k], p)) {
     ptrBtn[e.pointerId] = k; if (k === 'drop') input.drop = true; if (k === 'flare') input.flare = true; if (k === 'loop') input.loop = true; btns[k].down = true; return;
   }
@@ -900,7 +903,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => { if (joy && e.pointerId === joy.id) { const p = toView(e); joy.x = p.x; joy.y = p.y; } });
 const endPtr = e => { if (joy && e.pointerId === joy.id) joy = null; const k = ptrBtn[e.pointerId]; if (k) { btns[k].down = false; delete ptrBtn[e.pointerId]; } };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-document.addEventListener('visibilitychange', () => { if (document.hidden && S.mode === 'play') S.mode = 'pause'; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 // start pressed: give the location a moment to arrive (a second press skips the wait). With a home town known, the
 // takeoff cutscene plays and covers the street-map download; without one the run starts at the North Pole right away.
 const homePending = () => LOC.state === 'asking' || LOC.pending;
@@ -1088,6 +1091,7 @@ function update(dt) {
     return;
   }
   if (S.mode === 'pause') return;
+  if (S.mode === 'fly') { flyUpdate(dt); return; }
   if (S.mode === 'takeoff') { takeoffUpdate(dt); return; }
   if (S.mode === 'splash') { S.splashT = (S.splashT || 0) + dt; if (S.splashT > 2.6) S.mode = 'title'; return; }
   if (S.mode === 'shop' || S.mode === 'ending') { if (S.mode === 'ending') S.endT += dt; updateParts(dt); return; }
@@ -1095,9 +1099,8 @@ function update(dt) {
     S.clearT += dt; updateParts(dt); moveCam(dt);
     if (S.daily && S.clearT > 4.2) { dailyEnd(); gameOver('DAILY RUN DONE!'); return; }
     if (S.clearT > 3.4 && S.clearT < 4.2) { S.irisTarget = 0; S.trans = 'diamonds'; }
-    if (S.clearT > 4.2 && !S.routeBuilt && S.night % TOUR.length === 0 && !S.endingDone) { award('world'); S.mode = 'ending'; S.endT = 0; S.endingDone = true; S.irisTarget = 1; music('title'); if (S.eve) { if (S.score > S.bestEve) { S.bestEve = S.score; try { localStorage.setItem('sn96_best_eve', S.bestEve); } catch (e) {} } } else if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('sn96_best', S.best); } catch (e) {} } return; }
-    if (S.clearT > 4.2 && !S.routeBuilt) { S.routeBuilt = true; S.night++; S.endingDone = false; startNight(); S.bannerT = 0; S.iris = 0; }
-    if (S.clearT > 7.6) { if (S.routeStars) { S.routeStars.fx.stop(); S.routeStars = null; } pfx = pfx.filter(e => !e.route); S.mode = 'shop'; S.routeBuilt = false; }
+    if (S.clearT > 4.2 && S.night % TOUR.length === 0 && !S.endingDone) { award('world'); S.mode = 'ending'; S.endT = 0; S.endingDone = true; S.irisTarget = 1; music('title'); if (S.eve) { if (S.score > S.bestEve) { S.bestEve = S.score; try { localStorage.setItem('sn96_best_eve', S.bestEve); } catch (e) {} } } else if (S.score > S.best) { S.best = S.score; try { localStorage.setItem('sn96_best', S.best); } catch (e) {} } return; }
+    if (S.clearT > 4.2) { S.endingDone = false; nextStop(); }
     return;
   }
 
@@ -1499,27 +1502,17 @@ function buy(i) {
 }
 function leaveShop() { wakeOn(); S.mode = 'play'; S.iris = 0; S.irisTarget = 1; S.trans = 'clock'; S.bannerT = 3; P.inv = 2; sfx('start', 0.6); music('night'); }
 function drawShop() {
-  if (!nebula || nebula.width !== VW || nebula.height !== VH) buildNebula();
-  ctx.drawImage(nebula, 0, 0); ctx.fillStyle = 'rgba(5,6,15,0.55)'; ctx.fillRect(0, 0, VW, VH);
-  textC("SANTA'S WORKSHOP", VW / 2, 10, '#ffd24a', 2);
-  textC('COOKIES: ' + S.cookies, VW / 2, 26, '#ffe9c0');
-  const bw = Math.min(VW - 16, 220), x = Math.round(VW / 2 - bw / 2), rowH = Math.min(26, Math.floor((VH - 100) / SHOP.length));
-  btns.shop = [];
-  SHOP.forEach((it, i) => {
-    const y = 38 + i * rowH, c = itemCost(it), lvl = it.k === 'cocoa' ? null : S.U[it.k], can = c != null && S.cookies >= c && !(it.k === 'cocoa' && P.hp >= P.maxhp);
-    const b = { x, y, w: bw, h: rowH - 4 }; btns.shop.push(b);
-    ctx.fillStyle = '#0b0a14'; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); ctx.fillStyle = can ? '#24304a' : '#18162a'; ctx.fillRect(b.x, b.y, b.w, b.h);
-    text((i + 1) + ' ' + it.name, b.x + 5, b.y + 3, can ? '#ffffff' : '#7a7a9a', 1, null);
-    if (rowH >= 20) text(it.desc, b.x + 5, b.y + 11, '#8a9ac0', 1, null);
-    const right = c == null ? 'MAX' : c + ' COOKIES'; text(right, b.x + b.w - 5 - textW(right), b.y + 3, can ? '#ffe9c0' : '#6a6070', 1, null);
-    if (lvl != null) for (let q = 0; q < 3; q++) { ctx.fillStyle = q < lvl ? '#7dff9a' : '#3a3a5a'; ctx.fillRect(b.x + b.w - 5 - 3 * 5 + q * 5, b.y + (rowH >= 20 ? 12 : 3) - (rowH >= 20 ? 0 : 0) + (rowH >= 20 ? 0 : 0) + (rowH >= 20 ? 0 : 0), 3, 3); }
-  });
-  for (let i = 0; i < P.maxhp; i++) heart(Math.round(VW / 2 - P.maxhp * 4) + i * 8, 38 + SHOP.length * rowH + 2, i < P.hp ? '#ff3a4a' : '#3a2a3a');
-  const fy = 38 + SHOP.length * rowH + 14;
-  btns.fly = { x, y: fy, w: bw, h: 16 };
-  ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 1, fy - 1, bw + 2, 18); ctx.fillStyle = Math.floor(S.t * 3) % 2 ? '#3aaa5a' : '#2a8a4a'; ctx.fillRect(x, fy, bw, 16);
-  textC('FLY TO ' + R.name + '!', VW / 2, fy + 6, '#ffffff', 1, null);
-  if (isBossNight(S.night)) textC(S.night % TOUR.length === 0 ? 'WARNING: KRAMPUS ZEPPELIN TONIGHT' : 'WARNING: IRON BLIMP TONIGHT', VW / 2, fy + 22, '#ff6a5a');
+  if (WM.ready) { const [mx, my] = flyXY(R); wmDraw(ctx, mx + Math.sin(S.t * 0.1) * 30, my + Math.cos(S.t * 0.13) * 20, VW, VH, 3); ctx.fillStyle = 'rgba(8,10,44,0.5)'; } else ctx.fillStyle = '#10163c'; ctx.fillRect(0, 0, VW, VH);
+  const bw = Math.min(VW - 12, 250), x = Math.round(VW / 2 - bw / 2), rowH = Math.min(28, Math.floor((VH - SAFE.t - SAFE.b - 92) / SHOP.length)), H0 = SHOP.length * rowH + 78, top = Math.max(SAFE.t + 6, Math.round((VH - H0) / 2)); box(x - 3, top, bw + 6, H0);
+  bigC("SANTA'S WORKSHOP", VW / 2, top + 7, { rows: textW('x') && bw > 200 ? TALL : null }); textC('COOKIES TO SPEND: ' + S.cookies, VW / 2, top + 24, '#ffe9a0');
+  btns.shop = []; SHOP.forEach((it, i) => {
+    const y = top + 34 + i * rowH, c = itemCost(it), lvl = it.k === 'cocoa' ? null : S.U[it.k], can = c != null && S.cookies >= c && !(it.k === 'cocoa' && P.hp >= P.maxhp), b = { x: x + 5, y, w: bw - 10, h: rowH - 4 }; btns.shop.push(b);
+    btnBox({ x: b.x, y: b.y, w: b.w, h: b.h }, '', can ? '#2c5ac0' : '#28305e'); text((i + 1) + ' ' + it.name, b.x + 5, b.y + 4, can ? '#ffffff' : '#8f98c8', 1, null); if (rowH >= 20) text(it.desc, b.x + 5, b.y + 13, can ? '#cfe4ff' : '#6a74a8', 1, null);
+    const right = c == null ? 'MAX' : c + ' COOKIES'; text(right, b.x + b.w - 5 - textW(right), b.y + 4, can ? '#ffe9a0' : '#7a82b0', 1, null);
+    if (lvl != null) for (let q = 0; q < 3; q++) { ctx.fillStyle = q < lvl ? '#8dff7a' : '#141a44'; ctx.fillRect(b.x + b.w - 5 - 3 * 6 + q * 6, b.y + (rowH >= 20 ? 14 : 4), 5, 3); } });
+  const hy = top + 34 + SHOP.length * rowH; for (let i = 0; i < P.maxhp; i++) heart(Math.round(VW / 2 - P.maxhp * 4) + i * 8, hy + 2, i < P.hp ? '#ff3a4a' : '#3a2a4a');
+  btns.fly = { x: x + 5, y: hy + 14, w: bw - 10, h: 18 }; btnBox(btns.fly, 'FLY OVER ' + (R.city || R.name), Math.floor(S.t * 3) % 2 ? '#34b04a' : '#289a40', '#ffffff', textW(R.city || R.name) < 60);
+  if (isBossNight(S.night)) textC(S.night % TOUR.length === 0 ? 'WARNING: KRAMPUS ZEPPELIN TONIGHT' : 'WARNING: IRON BLIMP TONIGHT', VW / 2, top + H0 + 4, '#ff9a80');
 }
 function shopTap(p) {
   (btns.shop || []).forEach((b, i) => { if (inB(b, p)) buy(i); });
@@ -1527,8 +1520,12 @@ function shopTap(p) {
 }
 
 /* ---------------- the ending: Christmas morning ---------------- */
-function keepFlying() { S.night++; S.endingDone = true; startNight(); S.mode = 'shop'; music('night'); }
-function toTitle() { gameOver('MERRY CHRISTMAS!'); S.mode = 'title'; R = HOME; buildWorld(HOME); BAKE.clear(); applyWeather(); }
+function nextStop() { // cross the world map to the next stop, then Santa's workshop opens
+  const from = R, to = TOUR[S.night % TOUR.length]; S.night++;
+  flyStart(from, to, () => { const sc = S.score; startNight(); S.score = sc; S.bannerT = 0; S.iris = 0; S.mode = 'shop'; layoutButtons(); });
+}
+function keepFlying() { nextStop(); S.endingDone = true; music('night'); }
+function toTitle() { gameOver('MERRY CHRISTMAS!'); S.mode = 'title'; FLY.on = false; S.pFrom = null; R = HOME; buildWorld(HOME); BAKE.clear(); applyWeather(); }
 function endTap(p) { if (S.endT < 4) return; if (inB(btns.endShare, p)) shareRun(); else if (inB(btns.endGo, p)) keepFlying(); else if (inB(btns.endTitle, p)) toTitle(); }
 function drawEnding() {
   const t = S.endT, rise = clamp(t / 6, 0, 1);
@@ -1602,15 +1599,15 @@ function renderCockpit(k = 0) {
   CK_TEAM = backEnd / F;
   CKSQ = k < 0.3 ? SQS : k < 0.6 ? 0.5 : SQ; // stacks seen from higher up as the camera tips down
   CK = { x: P.x - Math.cos(P.h) * back, y: P.y - Math.sin(P.h) * back, fx: Math.cos(P.h), fy: Math.sin(P.h), rx: -Math.sin(P.h), ry: Math.cos(P.h), E, F, hy, cx: VW / 2 };
-  const dk = R.dark, hor = [dk[0] + 40, dk[1] + 36, dk[2] + 50];
+  const dk = R.dark, hor = [dk[0] + 74, dk[1] + 92, dk[2] + 96];
   // sky in hard bands, darkest at the top
   const nb = 7; for (let i = 0; i < nb; i++) { const k = i / (nb - 1); g.fillStyle = rgb([dk[0] * 0.5 + (hor[0] - dk[0] * 0.5) * k | 0, dk[1] * 0.5 + (hor[1] - dk[1] * 0.5) * k | 0, dk[2] * 0.5 + (hor[2] - dk[2] * 0.5) * k | 0]); g.fillRect(0, Math.floor(hy * i / nb), VW, Math.ceil(hy / nb) + 1); }
   // ground, one scanline at a time
   if (!gData || (gDirty && t - gAge > 0.6)) { gData = gctx.getImageData(0, 0, WS, WS).data; gDirty = false; gAge = t; }
   const y0r = Math.max(0, -hy), rows = VH - Math.max(0, hy); if (!cockImg || cockImg.height !== rows) cockImg = new ImageData(VW, rows);
-  const d = cockImg.data, out = R.ground[0], sea = K.out === 'east', seaC = [26, 74, 122];
+  const d = cockImg.data, out = R.ground[0], sea = K.out === 'east', seaC = [42, 127, 212];
   for (let yy = 0; yy < rows; yy++) { const y = yy + y0r;
-    const dz = E * F / (y + 0.5), fog = Math.min(1, dz / 620), lit = dz < 110 ? 0.62 + (1 - dz / 110) * 0.38 : 0.62;
+    const dz = E * F / (y + 0.5), fog = Math.min(1, dz / 620), lit = dz < 110 ? 0.9 + (1 - dz / 110) * 0.1 : 0.9;
     const sx = dz / F * CK.rx, sy = dz / F * CK.ry; let wx = CK.x + CK.fx * dz - sx * VW / 2, wy = CK.y + CK.fy * dz - sy * VW / 2;
     for (let x = 0; x < VW; x++, wx += sx, wy += sy) {
       let r, gg, b;
@@ -1866,6 +1863,7 @@ const snow = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.rand
 
 function drawStack(name, wx, wy, worldH, alt = 0) {
   const [sx, sy] = proj(wx, wy); if (!onScreen(sx, sy)) return null;
+  { const T = alt ? null : treeAt(name, wx, wy); if (T) { ctx.drawImage(T, rp(sx - T.width / 2 + 3), rp(sy - T.height + 9)); return null; } }
   const b = bake(name, angIdx(worldH + phi - Math.PI / 2));
   ctx.drawImage(b.c, rp(sx - b.ax), rp(sy - alt - b.ay), b.w, b.h);
   return { b, sx, sy, alt };
@@ -1876,7 +1874,7 @@ function renderOverhead() {
   const t = S.t;
   // ground plane
   ctx.setTransform(HD, 0, 0, HD, HD * (anchorX + shX), HD * (anchorY + shY)); ctx.scale(1, SQ); ctx.rotate(phi); ctx.translate(-cam.x, -cam.y);
-  ctx.fillStyle = snowPat; ctx.fillRect(cam.x - 900, cam.y - 900, 1800, 1800);
+  ctx.fillStyle = snowPat; ctx.fillRect(Math.floor(cam.x) - 1500, Math.floor(cam.y) - 1500, 3000, 3000);
   if (K.out === 'east' && seaPat) { ctx.fillStyle = seaPat; ctx.fillRect(WS - 2, cam.y - 1200, 1600, 2400); }
   ctx.drawImage(ground, 0, 0);
   ctx.setTransform(HD, 0, 0, HD, 0, 0);
@@ -1940,7 +1938,7 @@ function renderOverhead() {
   lctx.globalCompositeOperation = 'source-over'; lctx.globalAlpha = 1;
   const dawn = playing ? clamp(1 - S.time / 15, 0, 1) * 0.35 : 0;
   lctx.clearRect(0, 0, VW, VH);
-  lctx.fillStyle = `rgba(${R.dark[0] + dawn * 120 | 0},${R.dark[1] + dawn * 40 | 0},${R.dark[2] + dawn * 30 | 0},${0.68 - dawn * 0.3})`; lctx.fillRect(0, 0, VW, VH);
+  lctx.fillStyle = `rgba(${R.dark[0] + dawn * 120 | 0},${R.dark[1] + dawn * 40 | 0},${R.dark[2] + dawn * 30 | 0},${NIGHT_A + dawn * 0.35})`; lctx.fillRect(0, 0, VW, VH);
   lctx.globalCompositeOperation = 'destination-out'; lctx.fillStyle = '#000';
   for (const d of drawn) {
     if (!d.b.e) continue;
@@ -1993,7 +1991,7 @@ function renderOverhead() {
     ctx.globalAlpha = 1;
   }
   drawVfx(); drawBolts();
-  if (!(S.mode === 'clear' && S.clearT > 3)) drawPfx(false);
+  drawPfx(false);
 
   if (OSMW && playing) osmLabelsTop();
   // floating messages
@@ -2002,12 +2000,14 @@ function renderOverhead() {
 function render() {
   const t = S.t;
   shX = S.shake ? rr(-S.shake, S.shake) : 0; shY = S.shake ? rr(-S.shake, S.shake) : 0;
-  anchorX = VW / 2; anchorY = Math.round(VH * (S.mode === 'title' || S.mode === 'over' ? 0.55 : 0.68));
+  anchorX = VW / 2; anchorY = S.mode === 'title' || S.mode === 'over' ? Math.round(VH * 0.55) : Math.round((VH - PANEL_H - SAFE.b) * 0.7);
   phi = -Math.PI / 2 - cam.a; cphi = Math.cos(phi); sphi = Math.sin(phi);
   ctx.setTransform(HD, 0, 0, HD, 0, 0); ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#0d1024'; ctx.fillRect(0, 0, VW, VH);
   if (S.mode === 'splash') { drawSplash(); return; }
   if (S.mode === 'takeoff') { drawTakeoff(); return; }
+  if (flyShown()) { flyRender(); drawNav(); drawToasts(S.lastDt || 0.016); if (S.iris < 0.995) drawTransition(S.iris, S.trans || 'iris', VW / 2, (VH - PANEL_H) / 2); return; }
+  if (S.mode === 'title' && WM.ready) { titleMap(); drawMenu(); drawNav(); drawToasts(S.lastDt || 0.016); return; }
   const playing = S.mode === 'play' || S.mode === 'clear' || S.mode === 'pause';
   const kc = crane();
   if (kc <= 0.001) renderCockpit(0);
@@ -2054,107 +2054,8 @@ function render() {
   drawToasts(S.lastDt || 0.016);
   // transitions (Universal-Transition-Shader recipes): iris, star iris, diamond grid sweep, 4-sector clock wipe
   if (S.iris < 0.995) drawTransition(S.iris, S.trans || 'iris', VW / 2, anchorY - ALT);
-  if (S.mode === 'clear' && S.clearT > 3) drawRoute();
   if (S.mode === 'shop') { drawShop(); drawNav(); }
   if (S.mode === 'ending') { drawEnding(); drawNav(); }
-}
-/* ---- route screen: PixelSpace-style nebula (Nebulae shader ported from github.com/Deep-Fold/PixelSpace, MIT) + a pixel Earth ---- */
-let nebula = null;
-function buildNebula() {
-  const c = document.createElement('canvas'); c.width = VW; c.height = VH; const g = c.getContext('2d'), id = g.createImageData(VW, VH), d = id.data;
-  const seed = 3.7, size = 6, OCT = 5, ramp = [[5, 6, 15], [22, 16, 52], [44, 24, 86], [78, 30, 112], [118, 44, 130], [160, 70, 140], [200, 110, 150], [236, 170, 170]];
-  const rnd2 = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * (15.5453 + seed); return v - Math.floor(v); };
-  const noise = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, a = rnd2(ix, iy), b = rnd2(ix + 1, iy), c2 = rnd2(ix, iy + 1), e = rnd2(ix + 1, iy + 1), ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); return a + (b - a) * ux + (c2 - a) * uy * (1 - ux) + (e - b) * ux * uy; };
-  const fbm = (x, y) => { let v = 0, sc = 0.5; for (let i = 0; i < OCT; i++) { v += noise(x, y) * sc; x *= 2; y *= 2; sc *= 0.5; } return v; };
-  const circ = (x, y) => { const yy = Math.floor(y); x += yy * 0.31; const fx = x - Math.floor(x), fy = y - yy, h = rnd2(Math.floor(x), yy); const m = Math.hypot(fx - 0.25 - h * 0.5, fy - 0.25 - h * 0.5), r = h * 0.25; const t = clamp(m * 0.75 / (r || 1e-3), 0, 1); return t * t * (3 - 2 * t); };
-  const cloud = (x, y) => { let c3 = 0; for (let i = 0; i < 2; i++) c3 += circ(x * 0.5 + i + 1 - 0.3, y * 0.5 + i + 1); return fbm(x + c3, y + c3); };
-  const asp = VW / VH;
-  for (let py = 0; py < VH; py++) for (let px = 0; px < VW; px++) {
-    const u = px / VH, v = py / VH, dd = Math.hypot(px / VW - 0.5, py / VH - 0.5) * 0.4, dith = ((px + py) & 1) === 0;
-    let n = cloud(u * size, v * size), n2 = fbm(u * size + 1, v * size + 1), nl = n2 * n, nd = cloud(u * size + 3, v * size) * nl;
-    if (dith) { nd *= 0.95; }
-    const a1 = n2 < 0.1 + dd ? 1 : 0, a2 = n2 < 0.115 + dd ? 1 : 0;
-    let cv = a2 > a1 ? Math.floor(nd * 35) / 7 : Math.floor(nd * 14) / 7;
-    const i = (py * VW + px) * 4, col = cv < 0.1 || !a2 ? ramp[0] : ramp[Math.min(7, Math.floor(cv * 7))];
-    d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-    if (rnd2(px * 1.3, py * 0.7) > 0.996) { d[i] = d[i + 1] = d[i + 2] = 230; }
-  }
-  g.putImageData(id, 0, 0); nebula = c;
-}
-// tiny real land mask (160x80, from the global-land-mask dataset) for the pixel Earth
-const LAND_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/86/gAAAAAAAAAAAAAAAAAAAAB6+f//8AAPAAAABgAAAAAAAAAAIEeD///wABYAAAAAIAAAAAAAAAC534A//+AAAAADAJ/+AHQAAAAAB4lvwB//4AAAAAgQ/++YAAAAAgAB/G/4B//AAACACDf/////4Bg///+oOzwP/wAAH/gR3f///////S/////6H4/4AAA/7P/v///////wD/////sOB8A4APn3/////////+A/////wPADgAAD8//////////3wA8D///AeQAAAAPw/////////YgAAQD//+A/gAAAYOH////////AMAAAAD///n/AAACgB////////wBwAAAAH///f+AAALv/////////8EAAAAAP////wAAAJ//////////QAAAAAAf///4wAAA//////////8AAAAAAB////wAAAB//5///////gAAAAAAH///4AAAAH1+H//////8QAAAAAAf///gAAAD4JzP//////AAAAAAAB///4AAAAPAU//////+IIAAAAAAD///AAAAA4KD//////8hgAAAAAAP//8AAAAB/gC//////iYAAAAAAAP//AAAAAP/ED//////CAAAAAAAAv/MAAAAA//f//////8AAAAAAAABfgQAAAAH////f////wAAAAAAAAD+AAAAAA///78f///+AAAAAAAAAB4AAAAAH///3/D///0AAAAAAAAAHiEAAAA////f8H+fwAAAAAAAAAAOICAAAB///+/wPw+gAAAAAAAAAAPgAAAAH///58AeD8AAAAAAAAAAAHgAAAA////3ABwDwQAAAAAAAAAAGAAAAB////gAHAHgwAAAAAAAAAAI/AAAD////4AIAABAAAAAAAAAAAH/AAAP////AAQSAMAAAAAAAAAAAP/AAAPP//8AAAEGAAAAAAAAAAAA/+AAAAP//gAABQwAAAAAAAAAAAH/8AAAA//8AAADPkAAAAAAAAAAA//8AAAD//gAAAEdjgAAAAAAAAAD//+AAAH/8AAAAY03xAAAAAAAAAP//8AAAf/gAAAAAIHoAAAAAAAAAf//4AAA//AAAAAYAdAAAAAAAAAB///AAAD/8AAAAAEACAAAAAAAAAD//4AAAP/wAAAAAAxAAAAAAAAAAP//gAAB//EAAAAALEAAAAAAAAAAP/+AAAH/4wAAAAD/YAACAAAAAAAf/wAAAP/DAAAAAP/gAAAAAAAAAB//AAAA/8YAAAAH//AQAAAAAAAAH/wAAAD/xgAAAA//+AAAAAAAAAAf8AAAAH+AAAAAD//8AAAAAAAAAD/wAAAAfwAAAAAH//wAAAAAAAAAP/AAAAA/AAAAAAf//AAAAAAAAAA/4AAAAD4AAAAAB8P8AAAAAAAAAD9AAAAAAAAAAAACAPgAAAAAAAAAf4AAAAAAAAAAAAAA+AAAAAAAAAB8AAAAAAAAAAAAAAAAAYAAAAAAAHgAAAAAAAAAAAAAADACAAAAAAAAOAAAAAAAAAAAAAAAAAYAAAAAAABwAAAAAAAAAAAAAAAADAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAA4AABmA4AAAAAAAAAAAwAAAAAAA//h/////4AAAAAAAAAHAAAAB/7//+///////gAAAAADCKeAAAf////////////8AAAD/////wAAD/////////////AAA//////wAAf/////////////+gAEP////8AHgf/////////////gAAD//////gd///////////////gIB//////////////////////////////////////////////////////////////////////////////w==';
-let landTex = null;
-function buildEarth() {
-  const raw = atob(LAND_B64), W2 = 160, H2 = 80; landTex = { w: W2, h: H2, rgb: new Uint8Array(W2 * H2 * 3) };
-  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
-    const i = y * W2 + x, land = (raw.charCodeAt(i >> 3) >> (7 - (i & 7))) & 1, lat = 90 - (y + 0.5) * 180 / H2, al = Math.abs(lat), n = (Math.sin(x * 1.7 + y * 2.3) + Math.sin(x * 0.37 - y * 0.91)) * 0.25;
-    let c;
-    if (!land) c = n > 0 ? [30, 66, 146] : [24, 54, 128];
-    else if (al > 66 || lat < -60) c = [228, 236, 248];
-    else if (al > 52) c = n > 0 ? [92, 124, 96] : [70, 108, 84];
-    else if (al > 34) c = n > 0 ? [74, 138, 70] : [60, 120, 62];
-    else if (al > 14) c = n > -0.1 ? [192, 166, 104] : [96, 140, 74];
-    else c = n > 0 ? [40, 128, 58] : [32, 108, 50];
-    landTex.rgb.set(c, i * 3);
-  }
-}
-const globeCan = document.createElement('canvas'), globeCtx = globeCan.getContext('2d');
-function drawGlobe(cx, cy, r, spinDeg, marks) {
-  if (!landTex) buildEarth();
-  const D = r * 2 + 3; if (globeCan.width !== D) { globeCan.width = D; globeCan.height = D; }
-  const id = globeCtx.createImageData(D, D), d = id.data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  const L = [-0.55, -0.45, 0.7], ll = Math.hypot(...L);
-  for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
-    const nx = (px - r - 1) / r, ny = (py - r - 1) / r, q = nx * nx + ny * ny, i = (py * D + px) * 4;
-    if (q > 1) { if (q < 1.12) { d[i] = 120; d[i + 1] = 170; d[i + 2] = 255; d[i + 3] = 70; } continue; } // thin atmosphere rim
-    const nz = Math.sqrt(1 - q), lat = Math.asin(-ny) * 180 / Math.PI, lon = spinDeg + Math.atan2(nx, nz) * 180 / Math.PI;
-    const tx = (((Math.floor((lon + 180) / 360 * landTex.w)) % landTex.w) + landTex.w) % landTex.w, ty = clamp(Math.floor((90 - lat) / 180 * landTex.h), 0, landTex.h - 1), k = (ty * landTex.w + tx) * 3;
-    let sh = (nx * L[0] + ny * L[1] + nz * L[2]) / ll; const bay = B[(py & 3) * 4 + (px & 3)] / 16;
-    const lit = sh > -0.15 + bay * 0.3 ? (sh > 0.55 + bay * 0.25 ? 1.12 : 1) : 0.38;
-    d[i] = Math.min(255, landTex.rgb[k] * lit); d[i + 1] = Math.min(255, landTex.rgb[k + 1] * lit); d[i + 2] = Math.min(255, landTex.rgb[k + 2] * lit + (lit < 0.5 ? 14 : 0)); d[i + 3] = 255;
-    if (q > 0.9) { d[i] *= 0.7; d[i + 1] *= 0.75; d[i + 2] *= 0.9; }
-  }
-  globeCtx.putImageData(id, 0, 0); ctx.drawImage(globeCan, Math.round(cx - r - 1), Math.round(cy - r - 1));
-  const out = [];
-  for (const mk of marks) {
-    const la = mk.lat * Math.PI / 180, dl = (mk.lon - spinDeg) * Math.PI / 180, x = Math.cos(la) * Math.sin(dl), y = -Math.sin(la), z = Math.cos(la) * Math.cos(dl);
-    if (z < 0.05) continue; const mx = Math.round(cx + x * r), my = Math.round(cy + y * r);
-    ctx.fillStyle = '#0b0a14'; ctx.fillRect(mx - 2, my - 2, 5, 5); ctx.fillStyle = mk.col; ctx.fillRect(mx - 1, my - 1, 3, 3); out.push([mx, my, mk]);
-  }
-  return out;
-}
-function drawRoute() {
-  const RT = TOUR, t = S.clearT - 3, n = S.night, cur = (n - 1) % RT.length, prev = (cur + RT.length - 1) % RT.length, lap = Math.floor((n - 1) / RT.length) + 1;
-  if (!nebula || nebula.width !== VW || nebula.height !== VH) buildNebula();
-  ctx.drawImage(nebula, 0, 0);
-  if (!S.routeStars) { S.routeStars = pfxAdd('shooting', { sx: Math.round(VW / 2), sy: Math.round(VH * 0.5), route: true }); }
-  drawPfx(true);
-  const portrait = VH > VW * 1.15;
-  const r = Math.round(portrait ? Math.min(VW * 0.27, VH * 0.15) : Math.min(VH * 0.32, VW * 0.2));
-  const gx = portrait ? VW / 2 : VW * 0.72, gy = portrait ? 58 + r : VH * 0.56;
-  // spin the globe westward from the last stop to the next, the way midnight travels
-  const k = clamp((t - 0.3) / 2.2, 0, 1), e = k * k * (3 - 2 * k);
-  const pl = RT[prev].lon, cl = RT[cur].lon, west = ((pl - cl) % 360 + 360) % 360;
-  const spin = pl - west * e;
-  const marks = RT.map((rg, i) => ({ lat: rg.lat, lon: rg.lon, i, col: i === cur ? (Math.floor(S.t * 6) % 2 ? '#4aff7a' : '#2a9a4a') : rg.home ? '#ff3a4a' : (lap > 1 || i < cur) ? '#ffd24a' : '#6a7aa0' }));
-  const shown = drawGlobe(gx, gy, r, spin, marks);
-  // the sleigh rides just above the globe, nose west
-  const b = bake('sleigh', N_ANG / 4 | 0); const bob = Math.sin(S.t * 4) * 2;
-  if (ANIM.im && S.t % 6 > 4.5 && S.t % 6 < 5.5) drawAnim(ctx, 'side', Math.floor((S.t % 6 - 4.5) * 12), gx, gy - r - 12 + bob, 0.5, true);
-  else if (TEAM.im) drawTeam(ctx, Math.PI / 2, gx, gy - r - 12 + bob, 0.6, Math.floor(S.t * 10));
-  else ctx.drawImage(b.c, rp(gx - b.w * 0.25), rp(gy - r - b.h * 0.5 - 2 + bob), b.w * 0.5, b.h * 0.5);
-  textC("SANTA'S ROUTE", portrait ? VW / 2 : VW * 0.3, 8, '#ffd24a', 2);
-  textC(S.eve ? (HOME.pole ? 'CHRISTMAS EVE: CHASING MIDNIGHT' : 'CHRISTMAS EVE: CHASING MIDNIGHT, HOME LAST') : lap > 1 ? 'LAP ' + lap + ' - FASTER & MEANER' : 'FOLLOWING MIDNIGHT WEST', portrait ? VW / 2 : VW * 0.3, 24, '#cfb0ff');
-  const top = portrait ? gy + r + 14 : 40, x0 = Math.round(portrait ? VW * 0.16 : VW * 0.06), gap = Math.min(26, (VH - top - 22) / RT.length);
-  RT.forEach((rg, i) => {
-    const y = Math.round(top + i * gap), done = lap > 1 || i < cur, here = i === cur;
-    ctx.fillStyle = '#0b0a14'; ctx.fillRect(x0 - 4, y - 1, 7, 7);
-    ctx.fillStyle = here ? (Math.floor(S.t * 6) % 2 ? '#4aff7a' : '#2a9a4a') : rg.home ? '#ff3a4a' : done ? '#ffd24a' : '#3a4470'; ctx.fillRect(x0 - 3, y, 5, 5);
-    if (i < RT.length - 1) { ctx.fillStyle = '#3a4470'; for (let q = 7; q < gap - 2; q += 3) ctx.fillRect(x0 - 1, y + q, 1, 1); }
-    text(rg.name + (rg.home ? ' (HOME)' : ''), x0 + 7, y, here ? '#4aff7a' : done ? '#ffd24a' : '#8a9ac0');
-    if (gap >= 16) text(rg.sub, x0 + 7, y + 7, '#5a6a90');
-  });
-  if (t > 2.6) textC(cur === 0 ? 'BACK HOME: ' + RT[0].name : 'NEXT: ' + RT[cur].name, portrait ? VW / 2 : VW * 0.72, VH - 12, '#fff', 1);
 }
 function drawPart(p) {
   const [sx, sy] = proj(p.x, p.y); const y = sy - p.alt; if (!onScreen(sx, y, 20)) return;
@@ -2404,6 +2305,14 @@ function drawButton(b, active) {
   ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(x, y, b.w, 2); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x, y + b.h - 2, b.w, 2);
   ctx.globalAlpha = 1; textC(b.label, x + b.w / 2, y + b.h / 2 - 2, '#fff');
 }
+function drawMute() {
+  const mb = btns.mute; ctx.fillStyle = '#0b0a14'; ctx.fillRect(mb.x - 1, mb.y, 13, 10); ctx.fillStyle = AU.muted ? '#8a8098' : '#ffffff'; ctx.fillRect(mb.x, mb.y + 3, 3, 4); ctx.fillRect(mb.x + 3, mb.y + 1, 2, 8);
+  if (AU.muted) { ctx.fillStyle = '#ff4a4a'; for (let i = 0; i < 6; i++) ctx.fillRect(mb.x + 6 + i, mb.y + 2 + i, 1, 1); } else { ctx.fillRect(mb.x + 7, mb.y + 3, 1, 4); ctx.fillRect(mb.x + 9, mb.y + 2, 1, 6); }
+}
+function drawJoy() {
+  if (!joy) return; ctx.strokeStyle = 'rgba(8,10,34,0.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, 22, 0, TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, 22, 0, TAU); ctx.stroke();
+  const x = Math.round(joy.x0 + clamp(joy.x - joy.x0, -22, 22)), y = Math.round(joy.y0 + clamp(joy.y - joy.y0, -22, 22)); ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 6, y - 6, 12, 12); ctx.fillStyle = '#ff5a50'; ctx.fillRect(x - 5, y - 5, 10, 10); ctx.fillStyle = '#ffb0a0'; ctx.fillRect(x - 5, y - 5, 10, 2);
+}
 function drawHUD() {
   const ck = cockpitOn();
   { const kc = crane(); if (kc < 0.6) { DASH_MOVING = kc > 0; ctx.save(); ctx.translate(0, Math.round(Math.min(1, kc / 0.45) * VH * 0.45)); drawDash(); ctx.restore(); DASH_MOVING = false; } }
@@ -2415,25 +2324,18 @@ function drawHUD() {
   for (const w of jetWarns) if (Math.floor(S.t * 10) % 2) edgeArrow(w.x, w.y, '#ffb04a', '!');
   for (const p of pickups) edgeArrow(p.x, p.y, '#fff0c0');
   }
-  // top bar (pushed below the notch)
-  ctx.save(); ctx.translate(0, SAFE.t);
-  ctx.fillStyle = 'rgba(5,6,15,0.6)'; ctx.fillRect(0, -SAFE.t, VW, 18 + SAFE.t);
-  for (let i = 0; i < P.maxhp; i++) heart(4 + i * 8, 4, i < P.hp ? '#ff3a4a' : '#3a2a3a');
-  const tm = Math.max(0, Math.ceil(S.time)), mm = Math.floor(tm / 60), ss = String(tm % 60).padStart(2, '0');
-  textC((S.eve ? 'REAL NIGHT ' : 'NIGHT ') + S.night, VW / 2, 3, S.eve ? '#ffd24a' : '#cfe0ff'); textC(mm + ':' + ss, VW / 2, 10, S.time < 10 && Math.floor(S.t * 4) % 2 ? '#ff4a4a' : '#fff');
-  text(String(S.score).padStart(6, '0'), VW - 4 - textW('000000'), 4, '#ffd24a');
-  // gifts left + flares + boost
-  if (!ck) {
-  text('GIFTS ' + (S.targets - S.left) + '/' + S.targets, 4, 22, '#7dff9a');
-  if (W.live) { const wl = R.city + ' ' + W.temp + 'F'; text(wl, VW - 24 - textW(wl), 22, '#9ad8ff'); }
-  for (let i = 0; i < flareCap(); i++) { ctx.fillStyle = '#0b0a14'; ctx.fillRect(3 + i * 6, 29, 5, 7); ctx.fillStyle = i < P.flares ? '#ffb04a' : '#3a3040'; ctx.fillRect(4 + i * 6, 30, 3, 5); }
-  const bx0 = 4 + flareCap() * 6; ctx.fillStyle = '#0b0a14'; ctx.fillRect(bx0, 30, 32, 5); ctx.fillStyle = P.boosting ? '#8ad0ff' : '#3a8ad8'; ctx.fillRect(bx0 + 1, 31, Math.round(30 * P.boost), 3);
-  text('COOKIES ' + S.cookies, bx0 + 36, 30, '#ffe9c0');
+  // in the cockpit: a slim bar on top. From above: the flight panel along the bottom
+  if (ck) {
+    ctx.save(); ctx.translate(0, SAFE.t); ctx.fillStyle = 'rgba(5,6,15,0.6)'; ctx.fillRect(0, -SAFE.t, VW, 20 + SAFE.t);
+    for (let i = 0; i < P.maxhp; i++) heart(26 + i * 8, 7, i < P.hp ? '#ff3a4a' : '#3a2a3a');
+    const tm = Math.max(0, Math.ceil(S.time)); textC(Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0'), VW / 2, 5, S.time < 10 && Math.floor(S.t * 4) % 2 ? '#ff4a4a' : '#fff', 2);
+    text(String(S.score).padStart(6, '0'), VW - 26 - textW('000000'), 7, '#ffd24a'); ctx.restore();
   }
-  if (S.combo > 1 && S.comboT > 0) text('COMBO X' + S.combo, 4, 39, '#ffd24a');
-  ctx.restore();
+  { const kc = crane(); if (kc > 0.55) townPanel(1 - clamp((kc - 0.55) / 0.45, 0, 1)); }
+  if (!ck) { text('NIGHT ' + S.night, SAFE.l + 26, SAFE.t + 5, S.eve ? '#ffd24a' : '#ffffff'); if (W.live) text(W.temp + 'F ' + (R.city || ''), SAFE.l + 26, SAFE.t + 13, '#bfe6ff'); }
+  if (S.combo > 1 && S.comboT > 0) bigC('COMBO X' + S.combo, VW / 2, SAFE.t + 6, { rows: TALL });
   if (OSM.on && (S.mode === 'play' || S.mode === 'pause')) { // map credit while flying a real town
-    const ay = ck ? VH - Math.round(Math.min(VH * 0.22, 64)) - 7 : VH - 7 - SAFE.b; ctx.globalAlpha = 0.75; text('(C) OPENSTREETMAP', 3, ay, '#cfd4ec'); ctx.globalAlpha = 1; const st = osmStreet(); if (st) text(st, 3, ay - 9, '#ffffff'); }
+    const ay = ck ? VH - Math.round(Math.min(VH * 0.22, 64)) - 7 : VH - PANEL_H - 8 - SAFE.b; text('(C) OPENSTREETMAP', 4, ay, '#e8ecff'); const st = osmStreet(); if (st) text(st, 4, ay - 9, '#ffffff'); }
   // altimeter: low = under the radar, high = above the searchlights
   if (S.mode === 'play' || S.mode === 'pause') {
     const ah = Math.round(Math.min(64, VH * 0.16)), ax = 4, ay = Math.round(VH * 0.42 - ah / 2), az = (P.az || 0) + loopAlt();
@@ -2448,78 +2350,31 @@ function drawHUD() {
     const low = PA() < ALT - 10, high = PA() >= ALT + 22;
     if (P.loopT) text('LOOP!', ax + 12, yy - 2, '#c89aff'); else if (low) text('UNDER RADAR', ax + 12, yy - 2, '#7dff9a'); else if (high) text('ABOVE LIGHTS', ax + 12, yy - 2, '#c8b0ff');
   }
-  // mute
-  const mb = btns.mute; ctx.fillStyle = AU.muted ? '#6a6070' : '#cfe0ff'; ctx.fillRect(mb.x, mb.y + 3, 3, 4); ctx.fillRect(mb.x + 3, mb.y + 1, 2, 8);
-  if (AU.muted) { ctx.fillStyle = '#ff4a4a'; for (let i = 0; i < 6; i++) ctx.fillRect(mb.x + 7 + i, mb.y + 2 + i, 1, 1); } else { ctx.fillRect(mb.x + 7, mb.y + 3, 1, 4); ctx.fillRect(mb.x + 9, mb.y + 2, 1, 6); }
-  if (S.boss) { const B = S.boss, w = Math.min(VW - 40, 150), x = Math.round(VW / 2 - w / 2); textC(B.final ? 'KRAMPUS ZEPPELIN' : 'IRON BLIMP', VW / 2, 46, '#ff6a5a'); ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 1, 53, w + 2, 5); ctx.fillStyle = '#3a1a20'; ctx.fillRect(x, 54, w, 3); ctx.fillStyle = B.flash > 0 ? '#fff' : '#ff4a3a'; ctx.fillRect(x, 54, Math.round(w * Math.max(0, B.hp) / B.max), 3); }
+  drawMute();
+  if (S.boss) { const B = S.boss, w = Math.min(VW - 40, 150), x = Math.round(VW / 2 - w / 2); textC(B.final ? 'KRAMPUS ZEPPELIN' : 'IRON BLIMP', VW / 2, SAFE.t + 42, '#ff6a5a'); ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 1, 53, w + 2, 5); ctx.fillStyle = '#3a1a20'; ctx.fillRect(x, 54, w, 3); ctx.fillStyle = B.flash > 0 ? '#fff' : '#ff4a3a'; ctx.fillRect(x, 54, Math.round(w * Math.max(0, B.hp) / B.max), 3); }
   // warnings
   if (S.locking && Math.floor(S.t * 6) % 2) textC('MISSILE LOCK', VW / 2, 24, '#ff3a3a', 1);
   if (S.spotted) textC('SPOTTED', VW / 2, 32, '#cfe0ff');
   if (S.turnBack) textC('TURN BACK', VW / 2, VH * 0.4, '#ffb04a', 2);
   // buttons + joystick
   if (!touchUI()) drawKeys(); else { sleekButton('drop', btns.drop, input.dropFlash || S.aimBest); sleekButton('flare', btns.flare, btns.flare.down); sleekButton('boost', btns.boost, btns.boost.down || P.boosting); sleekButton('loop', btns.loop, btns.loop.down || !!P.loopT); btns.cam.down = S.t - (btns.cam.pressT || -9) < 0.12; sleekButton('cam', btns.cam, cockpitOn()); }
-  if (joy) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, 22, 0, TAU); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(Math.round(joy.x0 + clamp(joy.x - joy.x0, -22, 22)) - 4, Math.round(joy.y0 + clamp(joy.y - joy.y0, -22, 22)) - 4, 8, 8);
-  } else if (S.t - (S.playStart || 0) < 8 && touchUI()) {
-    textC('DRAG TO STEER - UP/DOWN TO CLIMB', VW * 0.3, cockpitOn() ? Math.round(VH * 0.5) : VH - 30 - SAFE.b, 'rgba(255,255,255,0.8)');
+  if (joy) drawJoy();
+  else if (S.t - (S.playStart || 0) < 8 && touchUI()) {
+    textC('DRAG TO STEER - UP/DOWN TO CLIMB', VW * 0.3, cockpitOn() ? Math.round(VH * 0.5) : VH - PANEL_H - 34 - SAFE.b, '#ffffff');
   }
   // banner
   if (S.bannerT > 0) {
-    const y = Math.round(VH * 0.3);
-    ctx.fillStyle = 'rgba(5,6,15,0.7)'; ctx.fillRect(0, y - 6, VW, S.sub2 && S.mode !== 'clear' ? 36 : 30);
-    textC(S.banner, VW / 2, y, '#ffd24a', 2); textC(S.sub || '', VW / 2, y + 14, '#cfe0ff'); if (S.sub2 && S.mode !== 'clear') textC(S.sub2, VW / 2, y + 21, '#9ad8ff');
+    const y = SAFE.t + Math.round(VH * 0.13); textC(S.mode === 'clear' ? 'STOP COMPLETE' : S.night === 1 && !HOME.pole ? 'TONIGHT STARTS IN' : 'WELCOME TO', VW / 2, y - 9, '#ffffff');
+    const hh = bigFit(S.banner, VW / 2, y, VW - 16, S.mode === 'clear' ? 'green' : 'gold'); textC(S.sub || '', VW / 2, y + hh + 4, '#ffffff'); if (S.sub2 && S.mode !== 'clear') textC(S.sub2, VW / 2, y + hh + 13, '#bfe6ff');
   }
   if (S.mode === 'pause') {
     drawPause();
-  } else { text('II', 6, 42 + (S.combo > 1 ? 8 : 0), 'rgba(255,255,255,0.6)'); }
+  } else text('II', SAFE.l + 6, SAFE.t + 6, '#ffffff', 2);
 }
 function drawMenu() {
-  ctx.fillStyle = 'rgba(5,6,15,0.45)'; ctx.fillRect(0, 0, VW, VH);
+  if (!(S.mode === 'title' && WM.ready)) { ctx.fillStyle = 'rgba(5,6,24,0.45)'; ctx.fillRect(0, 0, VW, VH); }
   const low = VH < 300, k = VW < 300 || (low && S.mode === 'title') ? 3 : 4, y0 = low && S.mode === 'title' ? 16 : Math.round(VH * 0.16); // short, wide screens get a tighter title
-  if (S.mode === 'title') {
-    textC('SILENT', VW / 2, y0, '#ffffff', k + 1, '#7a1a24');
-    textC("NIGHT '96", VW / 2, y0 + (k + 1) * 6 + 2, '#ff3a4a', k + 1, '#2a0a10');
-    textC('A MEXGAMING GAME', VW / 2, y0 - 10, '#c89a3a');
-    const ev = eveInfo(); let ty = y0 + (k + 1) * 12 + 18 + SAFE.t;
-    if (ev.isEve) {
-      btns.eve = { x: Math.round(VW / 2 - 75), y: ty - 1, w: 150, h: 15 };
-      ctx.fillStyle = '#0b0a14'; ctx.fillRect(btns.eve.x - 1, btns.eve.y - 1, 152, 17); ctx.fillStyle = Math.floor(S.t * 3) % 2 ? '#c89a3a' : '#a8782a'; ctx.fillRect(btns.eve.x, btns.eve.y, 150, 15);
-      textC("PLAY SANTA'S REAL NIGHT", VW / 2, ty + 4, '#ffffff', 1, null); textC("IT'S CHRISTMAS EVE! DOUBLE POINTS", VW / 2, ty + 17, '#ffd24a'); ty += 26;
-    } else { btns.eve = null; textC(ev.isXmas ? 'MERRY CHRISTMAS!' : 'CHRISTMAS EVE IN ' + ev.days + (ev.days === 1 ? ' DAY' : ' DAYS') + ": SANTA'S REAL NIGHT", VW / 2, ty, '#ff9a9a'); ty += 10; }
-    // where the run starts: found by itself, nothing to choose
-    btns.loc = null; btns.mapRetry = null;
-    const dots = '...'.slice(0, 1 + Math.floor(S.t * 3) % 3), tapLine = (l, y, col) => { textC(l, VW / 2, y, col); return { x: VW / 2 - textW(l) / 2 - 4, y: y - 3, w: textW(l) + 8, h: 11 }; };
-    let lines = [HOME.pole ? 'THE NORTH POLE, THEN THE WORLD' : 'YOUR TOWN, THEN AROUND THE WORLD', 'FLY TO THE GREEN LIT HOUSES', 'DROP WHEN THE RING TURNS GREEN', 'DODGE MISSILES, FLAK & JETS', 'FLARES BREAK MISSILE LOCKS', 'BEAT THE SUNRISE'];
-    let top2 = ty + 36;
-    if (LOC.state === 'asking' || LOC.state === 'idle') textC('FINDING YOUR TOWN' + dots, VW / 2, ty + 4, '#ffd24a');
-    else if (HOME.pole) {
-      textC('STARTING AT', VW / 2, ty, '#9ad8ff'); textC('THE NORTH POLE', VW / 2, ty + 8, '#ffd24a', 2);
-      btns.loc = tapLine(LOC.why || 'TAP TO TURN ON LOCATION AND START AT HOME', ty + 24, '#8a9ac0');
-    } else {
-      const big = textW(HOME.name, 2) <= VW - 12; textC('STARTING IN' + (W.live && R === HOME ? ' - ' + W.temp + 'F ' + W.label : ''), VW / 2, ty, '#9ad8ff'); textC(HOME.name, VW / 2, ty + 8, '#ffd24a', big ? 2 : 1);
-      const sy = ty + 24; let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-      if (OSM.on && R === HOME) { textC(MINE ? 'YOUR REAL STREETS + YOUR HOUSE' : 'REAL STREETS LOADED', VW / 2, sy, '#7dff9a'); textC('MAP DATA (C) OPENSTREETMAP CONTRIBUTORS', VW / 2, sy + 8, '#8a9ac0'); top2 += 8; }
-      else if (framed) textC('REAL STREETS LOAD ON THE LIVE SITE ONLY', VW / 2, sy, '#ffb04a');
-      else if (OSM.state === 'loading') textC('LOADING YOUR REAL STREETS' + dots, VW / 2, sy, '#ffd24a');
-      else if (OSM.state === 'failed') btns.mapRetry = tapLine(OSM.err === 'data' ? 'MAP DATA ERROR - TAP TO RETRY' : 'MAP SERVERS BUSY - TAP TO RETRY', sy, '#ffb04a');
-      else if (OSM.state === 'ready') btns.mapRetry = tapLine('NO STREETS MAPPED NEARBY - TAP TO RETRY', sy, '#ffb04a');
-    }
-    let iy = Math.round(Math.max(top2, Math.min(VH * 0.56, VH - 112)));
-    while (lines.length && iy + lines.length * 8 + 30 > VH - 76 - SAFE.b) lines = lines.slice(1);
-    lines.forEach((l, i) => textC(l, VW / 2, iy + i * 8, '#cfe0ff'));
-    const ctl = touchUI() ? 'DRAG LEFT SIDE TO STEER' : 'ARROWS FLY  SPACE DROP  SHIFT BOOST  Q LOOP  F FLARE';
-    let cy2 = iy + lines.length * 8 + 4;
-    if (cy2 + 24 > VH - SAFE.b - 74) cy2 = Math.min(top2 - 12, VH - SAFE.b - 98); else textC(ctl, VW / 2, cy2, '#8a9ac0'); // short screens: just the start prompt
-    const pl = touchUI() ? 'TAP TO START' : document.hasFocus() ? 'PRESS SPACE' : 'CLICK TO PLAY'; btns.play = { x: Math.round(VW / 2 - textW(pl, 2) / 2) - 5, y: cy2 + 10, w: textW(pl, 2) + 10, h: 14 };
-    if (S.wait) textC('FINDING YOU' + dots, VW / 2, cy2 + 12, '#7dff9a', VW < 200 ? 1 : 2), textC(touchUI() ? 'TAP AGAIN TO START NOW' : 'SPACE AGAIN TO START NOW', VW / 2, cy2 + 26, '#8a9ac0');
-    else if (!touchUI() || Math.floor(S.t * 2) % 2) textC(pl, VW / 2, cy2 + 12, '#fff', 2);
-    textC('BEST ' + S.best + (S.bestEve ? '   REAL NIGHT BEST ' + S.bestEve : ''), VW / 2, VH - SAFE.b - 40, '#ffd24a');
-    textC('RAIN & THUNDER: WEATHER ELEMENTS (CC BY 4.0)', VW / 2, VH - SAFE.b - 30, '#5a6a90');
-    textC('LIVE WEATHER: OPEN-METEO.COM', VW / 2, VH - SAFE.b - 23, '#5a6a90');
-    textC('SFX & MUSIC: HAP 8-BIT PACK (HUNTER AUDIO)', VW / 2, VH - SAFE.b - 16, '#5a6a90');
-    textC('STACKS: SPRITE-STACKING (D. WHITE, MIT)', VW / 2, VH - SAFE.b - 9, '#5a6a90');
-    progMenu();
+  if (S.mode === 'title') { drawTitle();
   } else {
     textC(S.why, VW / 2, y0, '#ff3a4a', k - 1 < 2 ? 2 : k - 1);
     textC('NIGHT ' + S.night + ': ' + R.name, VW / 2, y0 + 26, '#cfe0ff', textW('NIGHT ' + S.night + ': ' + R.name, 2) > VW - 8 ? 1 : 2);
@@ -2548,7 +2403,7 @@ function frame(ts) {
 let WAKE = null;
 async function wakeOn() { try { if (navigator.wakeLock && !WAKE && document.visibilityState === 'visible') { WAKE = await navigator.wakeLock.request('screen'); WAKE.addEventListener('release', () => { WAKE = null; }); } } catch (e) { WAKE = null; } }
 function wakeOff() { try { if (WAKE) WAKE.release(); } catch (e) {} WAKE = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (S.mode === 'play' || S.mode === 'clear')) wakeOn(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (S.mode === 'play' || S.mode === 'fly' || S.mode === 'clear')) wakeOn(); });
 (function regSW() { let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; } if ('serviceWorker' in navigator && location.protocol === 'https:' && !framed) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); })();
 (async function boot() {
   resize(); addEventListener('resize', resize);
@@ -2556,7 +2411,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await loadModels(); loadTick(); await loadTeam(); loadTick(); await loadVFX(); loadTick();
   if (PICK.gps) Object.assign(HOME, { pole: false, lat: PICK.lat, lon: PICK.lon, cont: contOf(PICK.lat, PICK.lon), city: PICK.city || 'YOUR TOWN' });
   themeHome(); planTour(); fetchLive(HOME); REGIONS.forEach(fetchLive); osmFetch(HOME.lat, HOME.lon);
-  buildWorld(HOME); applyWeather();
+  buildWorld(HOME); applyWeather(); wmLoad().then(() => { if (S.mode === 'title' || S.mode === 'splash') { themeHome(); buildWorld(HOME); applyWeather(); } });
   P = { x: WS / 2, y: WS / 2, h: 0, vx: 0, vy: 0, hp: 5, maxhp: 5 };
   enemies = []; missiles = []; jets = []; flakWarns = []; gifts = []; parts = []; flares = []; pickups = []; jetWarns = []; bombs = [];
   S.ambT = 0; S.mode = 'splash'; S.splashT = 0; AU.musicName = 'title';

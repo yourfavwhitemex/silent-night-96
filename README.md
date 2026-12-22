@@ -4,8 +4,9 @@ A MexGaming game.
 
 The first night is your own town: the game asks for your location and builds it from real street maps, with
 your street names and your own house on the delivery list. Your exact spot stays on your device. Without
-location, the run starts where Santa would, at the North Pole. Then you fly the sleigh around the world, dropping
-presents down lit chimneys while you dodge missiles, flak, tanks, jets and war airships. Beat the sunrise. On
+location, the run starts where Santa would, at the North Pole. Between stops you steer
+the sleigh across a bright pixel map of the real Earth, dropping presents on towns along the way. At each stop you drop
+them down lit chimneys while you dodge missiles, flak, tanks, jets and war airships. Beat the sunrise. On
 Christmas Eve, Santa's Real Night unlocks.
 
 Play: https://silentnight.victorianuestra.com/
@@ -30,10 +31,10 @@ Play: https://silentnight.victorianuestra.com/
 - Sprite stacks: [sprite-stacking](https://github.com/danielwh2/sprite-stacking) by Daniel White (MIT): models sculpted with its VoxelVolume, effects from its vfx.py.
 - Effects: [pixelfx](https://github.com/patch-gg/pixelfx) (MIT, Patch; parts adapt Sprite Fusion's VFX by Hugo Duprez, MIT), bundled in `pixelfx.js` with its notice.
 - Lightning: bolt code ported from [Pixel Art Lightning Farm](https://github.com/iamtechartist/pixel-art-lightning-farm) (MIT).
-- Route sky: nebula technique ported from [PixelSpace](https://github.com/Deep-Fold/PixelSpace) (MIT).
+- World map: coasts, lakes, rivers, borders, mountain ranges and towns from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Climate zones after Rubel et al. 2016, from the [kgcpy](https://pypi.org/project/kgcpy/) package. All map art is drawn by the game's own code.
 - Night lighting: the [LutLight2D](https://github.com/NullTale/LutLight2D) palette-lighting idea (technique only). Iris wipe after [Universal-Transition-Shader](https://github.com/cashew-olddew/Universal-Transition-Shader).
 - Sound: HAP 8-Bit SFX & Music Pack V2 (Hunter Audio Production) and Weather Elements Freebie (CC BY 4.0). See `audio/NOTICE.txt`.
-- Live weather: [Open-Meteo](https://open-meteo.com). Town names: BigDataCloud reverse geocoding. Land map for the globe: global-land-mask.
+- Live weather: [Open-Meteo](https://open-meteo.com). Town names: BigDataCloud reverse geocoding.
 
 ### 32-bit pass
 The world renders at 2x/3x pixel density (smooth sprite stacking, soft light). The Santa team and cockpit reindeer come from MexGaming's own 8-direction sprite pack (`sprites/santa_team*.png`, `sprites/deer_rear*.png`).
@@ -42,6 +43,12 @@ The world renders at 2x/3x pixel density (smooth sprite stacking, soft light). T
 - **Climb / dive:** Up/Down (or W/S); on a phone, drag up or down on the left side. Fly low to slip under SAM radar, or high to rise above the searchlights. Flak is aimed at your height, so change altitude to dodge it, and go over or under the jets.
 - **Loop-the-loop:** Q (or E/L), or the LOOP button. It costs a bit of boost, you can't be hit while upside down, and any missile on your tail loses its lock (+100 per missile shaken).
 - **Boost** moved to B / X (or the BOOST button).
+
+### World map
+- After each stop you fly to the next one yourself. Push the stick (or the arrows) the way you want to go.
+- Two or three real towns along the way wait for a present: +250 each, +300 more for all of them. Any other town you hit is +50.
+- Rockets come up from the ground. Loop to shake them or drop a flare; a hit costs 4 seconds. If the sun catches you, Rudolph takes a shortcut and you lose the time bonus.
+- Forests, farms, deserts, peaks and snow follow each place's real climate, on the map and in the towns.
 
 ### Animation pass
 - **Sakuga VFX** ([finktheartist/sakuga-vfx](https://github.com/finktheartist/sakuga-vfx), MIT): anime effects ported to the game in `sakuga_port.js`. They include impact rays, star novas, kira sparkles, speed lines, starbursts, corkscrew missile contrails and afterimages.
