@@ -21,7 +21,7 @@ self.addEventListener('install', e => {{ e.waitUntil(caches.open(VERSION).then(c
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sn96-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener('fetch', e => {{
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // maps, weather: always live
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/press/')) return; // maps, weather, media kit: always live
   if (e.request.mode === 'navigate') {{ // the page: newest when online, cached when not
     e.respondWith(fetch(e.request).then(r => {{ const c = r.clone(); caches.open(VERSION).then(ca => ca.put('./', c)); return r; }}).catch(() => caches.match('./')));
     return;

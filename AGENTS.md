@@ -47,3 +47,7 @@ Check: boss.py (boss, shop, ending), bot.py (autoplay), loop.py (altitude + loop
 - Never commit raw asset packs from `yourfavwhitemex/asset-library` (HAP, Control Pack, Bluenote). Only the files the game uses.
 - The player's exact position (`PICK.ex`) stays on the device. Map, weather and place-name requests use the position rounded to 3 decimals.
 - Map data credit "(C) OPENSTREETMAP CONTRIBUTORS" must stay visible while flying a real town.
+
+## Media kit
+
+`press/` is the public media kit page (linked from the Media kits tab at play.victorianuestra.com). It is kept out of the offline cache: `sw.js` ignores `/press/`, or the kit page would be saved in place of the game. Never use a real player's home town in kit pictures; the example town is Zurich.
